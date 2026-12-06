@@ -1,10 +1,298 @@
-# Cơ sở dữ liệu hệ thống thương mại điện tử thời trang
+# ClothesStore – Hệ thống thương mại điện tử thời trang
 
-Dự án này mô phỏng cấu trúc cơ sở dữ liệu (Database) cho hệ thống thương mại điện tử của một chuỗi thời trang, lấy ý tưởng từ mô hình kinh doanh thực tế. Cấu trúc được thiết kế tối ưu với 27 bảng (Tables/Entities), phân chia thành 5 nhóm quản lý chính nhằm đáp ứng các yêu cầu thực tế của một hệ thống bán quần áo online.
+> Đồ án môn **Công nghệ .NET** – Nhóm **NoBugNoLife**
+
+ClothesStore là website bán quần áo cho một chuỗi cửa hàng thời trang, mô phỏng theo mô hình kinh doanh thực tế. Hệ thống gồm:
+
+- **Backend**: ASP.NET Core Web API (.NET 10), kiến trúc nhiều lớp Controller → Service → Repository, cơ sở dữ liệu SQL Server với **27 bảng nghiệp vụ** chia thành 5 nhóm.
+- **Frontend**: HTML/CSS/JavaScript thuần (không framework), chạy chung địa chỉ với API, có 2 phần: **trang cửa hàng** cho khách và **trang quản trị** cho nhân viên/quản lý.
+- **Chatbot tư vấn**: mô hình nhận diện ý định do nhóm **tự huấn luyện bằng ML.NET**, không gọi API bên ngoài.
+
+---
+
+## Mục lục
+
+1. [Tính năng chính](#tính-năng-chính)
+2. [Công nghệ sử dụng](#công-nghệ-sử-dụng)
+3. [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+4. [Hướng dẫn cài đặt và chạy](#hướng-dẫn-cài-đặt-và-chạy)
+5. [Tài khoản mẫu](#tài-khoản-mẫu)
+6. [Các trang giao diện](#các-trang-giao-diện)
+7. [API](#api)
+8. [Chatbot tư vấn](#chatbot-tư-vấn)
+9. [Kiểm thử](#kiểm-thử)
+10. [Cơ sở dữ liệu (27 bảng)](#danh-sách-các-nhóm-và-bảng)
+11. [Thành viên nhóm](#thành-viên-nhóm)
+
+---
+
+## Tính năng chính
+
+### Trang cửa hàng (khách hàng)
+
+- Xem sản phẩm theo danh mục, bộ sưu tập; xem chi tiết sản phẩm, chọn màu/size, tra bảng size.
+- Giỏ hàng, đặt hàng, áp mã khuyến mãi, chọn phương thức thanh toán (COD, Momo, VNPay, chuyển khoản, tiền mặt).
+- Tài khoản cá nhân: sổ địa chỉ, lịch sử đơn hàng, sản phẩm yêu thích, đánh giá sản phẩm, gửi yêu cầu đổi/trả.
+- Tích điểm thành viên (10.000đ = 1 điểm) và xét hạng Đồng / Bạc / Vàng / VIP.
+- Xem danh sách chi nhánh cửa hàng và chương trình khuyến mãi.
+- Chatbot tư vấn size, phối đồ, tìm sản phẩm, kiểm tra còn hàng, tra cứu đơn hàng.
+
+### Trang quản trị (Admin / Nhân viên)
+
+- **Dashboard** tổng quan doanh thu, đơn hàng.
+- **Danh mục sản phẩm**: danh mục, bộ sưu tập/công nghệ vải, sản phẩm, biến thể (SKU), hình ảnh, bảng size.
+- **Khách hàng**: danh sách, chi tiết khách hàng, hạng thành viên.
+- **Nhân viên**: quản lý tài khoản nhân viên theo cửa hàng.
+- **Bán hàng**: đơn hàng, khuyến mãi, vận chuyển, yêu cầu đổi/trả.
+- **Chuỗi cửa hàng**: chi nhánh, tồn kho theo cửa hàng, thống kê theo ngày và theo mặt hàng.
+- **Chatbot**: thống kê, lịch sử hội thoại, quản lý câu huấn luyện và huấn luyện lại mô hình ngay trên web.
+
+### Nghiệp vụ tự động phía server
+
+- Trừ/hoàn tồn kho khi đặt, hủy, trả hàng.
+- Tự cập nhật thống kê cửa hàng (doanh thu, số đơn, số lượng bán, hoàn trả).
+- Cộng/trừ điểm thưởng và xét hạng thành viên.
+- Phân quyền theo vai trò `Admin`, `Employee`, `Customer` bằng JWT.
+
+---
+
+## Công nghệ sử dụng
+
+| Thành phần | Công nghệ |
+|---|---|
+| Nền tảng | .NET 10, ASP.NET Core Web API |
+| Cơ sở dữ liệu | SQL Server (mặc định LocalDB), Entity Framework Core 10 (Code First, Migrations) |
+| Xác thực & phân quyền | ASP.NET Core Identity, JWT Bearer |
+| Ánh xạ dữ liệu | AutoMapper |
+| Kiểm tra dữ liệu đầu vào | FluentValidation |
+| Tài liệu API | Swagger (Swashbuckle) |
+| Chatbot | ML.NET (phân loại văn bản `SdcaMaximumEntropy`) |
+| Frontend | HTML, CSS, JavaScript (ES Modules) |
+| Kiểm thử | xUnit, Moq |
+
+---
+
+## Cấu trúc thư mục
+
+```
+ClothesStore.Api/                       (thư mục gốc, chứa file solution)
+├── ClothesStore.slnx                   File solution (mở bằng Visual Studio 2022 17.13+ / VS 2026)
+├── ClothesStore.Api/                   Project chính: Web API + giao diện
+│   ├── Controllers/                    Nhận request, trả response (mỗi bảng 1 controller)
+│   ├── Services/                       Xử lý nghiệp vụ
+│   │   └── Chatbot/                    Chuẩn hóa câu, tách thực thể, tư vấn size, huấn luyện lại mô hình
+│   ├── Repositories/                   Truy vấn database qua EF Core
+│   ├── Interface/                      Interface của Service và Repository
+│   ├── Models/                         Entity ánh xạ với bảng trong database
+│   ├── DTOs/                           Dữ liệu trao đổi giữa client và server
+│   ├── Validators/                     Luật kiểm tra dữ liệu (FluentValidation)
+│   ├── Mappings/                       Cấu hình AutoMapper
+│   ├── Middleware/                     Xử lý lỗi toàn cục (ExceptionMiddleware)
+│   ├── Common/                         Hằng số nghiệp vụ, role, các seeder tạo dữ liệu ban đầu
+│   ├── Data/
+│   │   ├── ApplicationDbContext.cs     DbContext
+│   │   └── SeedData/                   Dữ liệu mẫu dạng JSON (nhúng vào .dll khi build)
+│   ├── Migrations/                     Lịch sử migration EF Core
+│   ├── MLModels/intent-model.zip       Mô hình chatbot đã huấn luyện
+│   ├── wwwroot/                        Giao diện web
+│   │   ├── index.html                  Trang gốc, tự chuyển tới shop hoặc admin
+│   │   ├── shop/                       Trang cửa hàng cho khách
+│   │   ├── admin/                      Trang quản trị
+│   │   └── assets/                     CSS, JS dùng chung (core, component), hình ảnh
+│   ├── appsettings.json                Chuỗi kết nối, cấu hình JWT
+│   └── Program.cs                      Đăng ký dịch vụ và cấu hình pipeline
+├── ClothesStore.ChatbotTrainner/       Console app huấn luyện mô hình chatbot
+│   └── Data/                           intents.csv (dữ liệu train), test_viet_tay.csv (câu kiểm tra)
+├── ClothesStore.Tests/                 Unit test (xUnit + Moq)
+└── TaiLieu/                            Tài liệu, nội dung slide thuyết trình
+```
+
+---
+
+## Hướng dẫn cài đặt và chạy
+
+### 1. Yêu cầu
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- SQL Server hoặc **SQL Server Express LocalDB** (cài kèm Visual Studio, workload *ASP.NET and web development*)
+- Visual Studio 2022 (17.13 trở lên) / Visual Studio 2026, hoặc VS Code + C# Dev Kit
+- (Tùy chọn) công cụ EF Core CLI nếu chạy bằng dòng lệnh: `dotnet tool install --global dotnet-ef`
+
+### 2. Lấy mã nguồn
+
+```bash
+git clone <đường-dẫn-repo>
+cd ClothesStore.Api
+```
+
+### 3. Cấu hình kết nối database
+
+Mặc định project dùng LocalDB, mở `ClothesStore.Api/appsettings.json`:
+
+```json
+"ConnectionStrings": {
+  "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=ClothesStoreDb;TrustServerCertificate=true;Integrated Security=true;"
+}
+```
+
+Nếu dùng SQL Server khác, sửa lại `Server=...` cho đúng máy của bạn (ví dụ `Server=.\\SQLEXPRESS` hoặc `Server=localhost`).
+
+### 4. Tạo database và dữ liệu mẫu
+
+**Cách 1 – Visual Studio:** mở `ClothesStore.slnx`, chọn *Tools → NuGet Package Manager → Package Manager Console*, chọn Default project là `ClothesStore.Api` rồi gõ:
+
+```powershell
+Update-Database
+```
+
+**Cách 2 – Dòng lệnh:**
+
+```bash
+dotnet ef database update --project ClothesStore.Api
+```
+
+Lệnh này sẽ tạo database `ClothesStoreDb` và tự thêm **dữ liệu mẫu** (khoảng 55.000 dòng: sản phẩm, khách hàng, đơn hàng, tồn kho, thống kê...). Ngày giờ trong dữ liệu mẫu được dời sao cho ngày gần nhất trùng với hôm nay, nên các biểu đồ "7 ngày / 30 ngày qua" luôn có số liệu.
+
+> Muốn làm mới dữ liệu từ đầu: `Drop-Database` rồi `Update-Database` (hoặc `dotnet ef database drop` rồi `dotnet ef database update`).
+>
+> Nếu quên bước này, khi chạy ứng dụng lần đầu chương trình vẫn tự tạo role, tài khoản admin và dữ liệu mẫu (database phải được tạo bằng migration trước).
+
+### 5. Chạy ứng dụng
+
+**Visual Studio:** đặt `ClothesStore.Api` làm Startup Project, chọn profile `https` rồi nhấn **F5**.
+
+**Dòng lệnh:**
+
+```bash
+dotnet run --project ClothesStore.Api --launch-profile https
+```
+
+Sau khi chạy, truy cập:
+
+| Trang | Địa chỉ |
+|---|---|
+| Trang gốc (tự chuyển trang) | https://localhost:7027/ |
+| Cửa hàng | https://localhost:7027/shop/index.html |
+| Đăng nhập quản trị | https://localhost:7027/admin/login.html |
+| Swagger (tài liệu API) | https://localhost:7027/swagger |
+
+Profile `http` chạy ở `http://localhost:5070`.
+
+---
+
+## Tài khoản mẫu
+
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| Admin (Quản lý) | `admin@clothesstore.com` | `Admin@123456` |
+| Nhân viên | `nhanvien001@clothesstore.vn` … `nhanvien100@clothesstore.vn` | `NhanVien@123` |
+| Khách hàng | `khachhang001@clothesstore.vn` … `khachhang100@clothesstore.vn` | `Khach@123` |
+
+> Các tài khoản này chỉ dùng để chạy thử và demo.
+
+---
+
+## Các trang giao diện
+
+### Cửa hàng – `wwwroot/shop/`
+
+| Trang | File |
+|---|---|
+| Trang chủ | `index.html` |
+| Danh sách / chi tiết sản phẩm | `products.html`, `product.html` |
+| Giỏ hàng, thanh toán, đặt hàng thành công | `cart.html`, `checkout.html`, `order-success.html` |
+| Khuyến mãi, hệ thống cửa hàng | `promotions.html`, `stores.html` |
+| Đăng nhập, đăng ký | `login.html`, `register.html` |
+| Tài khoản: thông tin, địa chỉ, đơn hàng, điểm thưởng, yêu thích, đánh giá, đổi/trả | `account/*.html` |
+
+### Quản trị – `wwwroot/admin/`
+
+| Nhóm | Trang |
+|---|---|
+| Chung | `login.html`, `dashboard.html` |
+| Sản phẩm (`catalog/`) | danh mục, bộ sưu tập, sản phẩm, chi tiết sản phẩm, bảng size |
+| Khách hàng (`customers/`) | khách hàng, chi tiết khách hàng, hạng thành viên |
+| Nhân viên (`employees/`) | nhân viên |
+| Bán hàng (`sales/`) | đơn hàng, chi tiết đơn, khuyến mãi, vận chuyển, đổi/trả |
+| Cửa hàng (`stores/`) | chi nhánh, tồn kho, thống kê |
+| Chatbot (`chatbot/`) | tổng quan, lịch sử hội thoại, huấn luyện |
+
+Phần dùng chung của frontend (gọi API, lưu token, cấu hình đường dẫn, component, CSS) nằm trong `wwwroot/assets/`; khung trang admin (sidebar, topbar) nằm trong `wwwroot/admin/partials/` và `admin/js/layout.js`.
+
+---
+
+## API
+
+Toàn bộ API có tiền tố `/api/<Tên controller>` và được mô tả đầy đủ trên **Swagger**.
+
+Gọi API cần đăng nhập:
+
+1. Gọi `POST /api/Auth/login` với `{ "email": "...", "password": "..." }` để lấy token.
+2. Trên Swagger bấm **Authorize**, nhập token. Khi gọi bằng code, gửi header `Authorization: Bearer <token>`.
+
+| Nhóm | Controller |
+|---|---|
+| Xác thực | `Auth` (đăng ký, đăng nhập) |
+| Khách hàng & phân quyền | `Customer`, `Address`, `MembershipTier`, `Employee`, `LoyaltyTransaction` |
+| Sản phẩm | `Category`, `CollectionTech`, `Product`, `ProductVariant`, `ProductImage`, `SizeChart` |
+| Mua sắm | `Cart`, `Wishlist`, `Review`, `ReturnRequest` |
+| Đơn hàng & thanh toán | `Promotion`, `Order`, `OrderItem`, `PaymentTransaction`, `Shipment` |
+| Cửa hàng & tồn kho | `Store`, `StoreStock`, `StoreDailyStat`, `StoreItemStat` |
+| Chatbot | `Chatbot` (hỏi đáp, đánh giá câu trả lời), `ChatbotAdmin` (thống kê, dữ liệu huấn luyện, train lại) |
+
+**Phân quyền:** `Admin` có toàn quyền; `Employee` xem và xử lý nghiệp vụ hằng ngày; `Customer` chỉ thao tác trên dữ liệu của chính mình. Lỗi được trả về thống nhất qua `ExceptionMiddleware`.
+
+---
+
+## Chatbot tư vấn
+
+Chatbot không dùng API bên ngoài: nhóm tự tạo dữ liệu và huấn luyện mô hình phân loại ý định bằng **ML.NET**.
+
+**Cách hoạt động:**
+
+1. Câu hỏi của khách được chuẩn hóa (chữ thường, bỏ dấu, xử lý viết tắt như "ko", "sz").
+2. Mô hình `MLModels/intent-model.zip` đoán **ý định** (intent) của câu.
+3. Tách các thông tin trong câu (chiều cao, cân nặng, màu, danh mục, cửa hàng, mã đơn...).
+4. Tra cứu database để trả lời: gợi ý sản phẩm, tư vấn size, kiểm tra tồn kho, tra đơn hàng...
+5. Khi mô hình không đủ chắc chắn, bot dùng từ khóa để đoán; không có file mô hình thì bot vẫn chạy được.
+
+**13 intent:** tìm sản phẩm, tư vấn size, tư vấn theo dịp, thời tiết/chất liệu, phối đồ, khuyến mãi, còn hàng, cửa hàng, chính sách, đơn hàng, chào hỏi, cảm ơn/tạm biệt, ngoài phạm vi.
+
+**Huấn luyện lại mô hình** (2 cách):
+
+- **Trên web:** vào *Admin → Chatbot → Huấn luyện*, thêm câu mẫu hoặc gán intent đúng cho câu bot trả lời sai trong lịch sử hội thoại, rồi bấm huấn luyện lại (chỉ Admin).
+- **Bằng console:** chạy project `ClothesStore.ChatbotTrainner`:
+
+  ```bash
+  dotnet run --project ClothesStore.ChatbotTrainner
+  ```
+
+  Chương trình đọc `Data/intents.csv`, chia 80/20 để đánh giá, kiểm tra thêm bằng câu viết tay `Data/test_viet_tay.csv`, rồi train lại trên toàn bộ dữ liệu và ghi đè `ClothesStore.Api/MLModels/intent-model.zip`. Server tự nạp mô hình mới mà không cần khởi động lại.
+
+Ví dụ gọi API:
+
+```http
+POST /api/Chatbot/ask
+Content-Type: application/json
+
+{ "message": "cao 1m70 nặng 65kg mặc áo thun size gì", "context": null }
+```
+
+---
+
+## Kiểm thử
+
+Project `ClothesStore.Tests` dùng xUnit + Moq, hiện có test cho nghiệp vụ đổi/trả hàng (`ReturnRequestService`, `ReturnRequestController`).
+
+```bash
+dotnet test
+```
 
 ---
 
 ## Danh sách các nhóm và bảng
+
+Cơ sở dữ liệu gồm 27 bảng nghiệp vụ, chia thành 5 nhóm (chưa tính các bảng của ASP.NET Identity và các bảng lưu lịch sử chat, câu huấn luyện, lần huấn luyện của chatbot).
 
 ### Nhóm 1: Khách hàng và Phân quyền (5 bảng)
 
@@ -188,3 +476,18 @@ erDiagram
         string reason
     }
 ```
+
+---
+
+## Thành viên nhóm
+
+**Nhóm NoBugNoLife**
+
+| Thành viên | Phụ trách |
+|---|---|
+| Trương Công Danh | Phân hệ Thành viên |
+| Nguyễn Văn Đạt | Phân hệ Khách hàng |
+| Phạm Hữu Phú Khánh | Phân hệ Chi nhánh tồn kho |
+| Võ Thành Tài | Phân hệ Sản phẩm |
+| Lương Triệu Phát | Phân hệ Đơn hàng |
+| Đỗ Hữu Đăng Khoa | Phân hệ Mua sắm |
