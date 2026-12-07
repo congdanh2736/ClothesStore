@@ -18,6 +18,7 @@ namespace ClothesStore.Api.Repositories
                     .ThenInclude(p => p!.ProductImages)
                 .Include(w => w.Product)
                     .ThenInclude(p => p!.ProductVariants)
+                        .ThenInclude(v => v.StoreStocks)
                 .AsSplitQuery() // [SỬA - CHỐNG CHẬM] ảnh x biến thể của sản phẩm không còn bị nhân chéo
                 .ToListAsync();
 
@@ -31,6 +32,7 @@ namespace ClothesStore.Api.Repositories
                     .ThenInclude(p => p!.ProductImages)
                 .Include(w => w.Product)
                     .ThenInclude(p => p!.ProductVariants)
+                        .ThenInclude(v => v.StoreStocks)
                 .AsSplitQuery() // [SỬA - CHỐNG CHẬM]
                 .FirstOrDefaultAsync(w => w.Id == id);
 
@@ -40,6 +42,7 @@ namespace ClothesStore.Api.Repositories
                     .ThenInclude(p => p!.ProductImages)
                 .Include(w => w.Product)
                     .ThenInclude(p => p!.ProductVariants)
+                        .ThenInclude(v => v.StoreStocks)
                 .Where(w => w.CustomerId == customerId)
                 .OrderByDescending(w => w.CreatedAt)
                 .AsSplitQuery() // [SỬA - CHỐNG CHẬM]
@@ -51,6 +54,7 @@ namespace ClothesStore.Api.Repositories
                     .ThenInclude(p => p!.ProductImages)
                 .Include(w => w.Product)
                     .ThenInclude(p => p!.ProductVariants)
+                        .ThenInclude(v => v.StoreStocks)
                 .AsSplitQuery() // [SỬA - CHỐNG CHẬM]
                 .FirstOrDefaultAsync(w => w.CustomerId == customerId && w.ProductId == productId);
 

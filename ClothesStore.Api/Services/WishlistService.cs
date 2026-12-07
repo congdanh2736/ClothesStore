@@ -1,4 +1,5 @@
 using AutoMapper;
+using ClothesStore.Api.Common;
 using ClothesStore.Api.DTOs.Wishlist;
 using ClothesStore.Api.Interface.Repositories;
 using ClothesStore.Api.Interface.Services;
@@ -9,11 +10,13 @@ namespace ClothesStore.Api.Services
     public class WishlistService : IWishlistService
     {
         private readonly IWishlistRepository _repository;
+        private readonly ICustomerRepository _customerRepository;
         private readonly IMapper _mapper;
 
-        public WishlistService(IWishlistRepository repository, IMapper mapper)
+        public WishlistService(IWishlistRepository repository, ICustomerRepository customerRepository, IMapper mapper)
         {
             _repository = repository;
+            _customerRepository = customerRepository;
             _mapper = mapper;
         }
 
@@ -23,75 +26,55 @@ namespace ClothesStore.Api.Services
             return _mapper.Map<IEnumerable<WishlistDto>>(wishlists);
         }
 
-        // [THÊM] kế thừa từ IService
-        public async Task<WishlistDto?> GetByIdAsync(int id)
+        public async Task<IEnumerable<WishlistDto>> GetByCustomerIdAsync(int customerId, string userId, bool isStaff)
         {
-            var wishlist = await _repository.GetByIdWithDetailsAsync(id);
-            return wishlist is null ? null : _mapper.Map<WishlistDto>(wishlist);
-        }
-
-        public async Task<IEnumerable<WishlistDto>> GetByCustomerIdAsync(int customerId)
-        {
+            await EnsureCustomerAccessAsync(customerId, userId, isStaff);
             var wishlists = await _repository.GetByCustomerIdAsync(customerId);
             return _mapper.Map<IEnumerable<WishlistDto>>(wishlists);
         }
 
-        public async Task<(bool Success, string? Error, WishlistDto? Data)> CreateAsync(CreateWishlistDto dto)
+        public async Task<(bool Success, string? Error, WishlistDto? Data)> CreateAsync(CreateWishlistDto dto, string userId, bool isStaff)
         {
-            if (!await _repository.CustomerExistsAsync(dto.CustomerId))
+            var customerId = await ResolveCustomerIdAsync(dto.CustomerId, userId, isStaff);
+            if (!await _repository.CustomerExistsAsync(customerId))
                 return (false, "Khách hàng không tồn tại.", null);
 
             if (!await _repository.ProductExistsAsync(dto.ProductId))
                 return (false, "Sản phẩm không tồn tại.", null);
 
-            var existing = await _repository.GetByCustomerAndProductAsync(dto.CustomerId, dto.ProductId);
+            var existing = await _repository.GetByCustomerAndProductAsync(customerId, dto.ProductId);
             if (existing != null)
                 return (false, "Sản phẩm đã có trong danh sách yêu thích.", null);
 
             var wishlist = _mapper.Map<Wishlist>(dto);
+            wishlist.CustomerId = customerId;
             await _repository.AddAsync(wishlist);
 
             var created = await _repository.GetByIdWithDetailsAsync(wishlist.Id);
             return (true, null, _mapper.Map<WishlistDto>(created));
         }
 
-        // [THÊM] kế thừa từ IService: đổi sản phẩm của 1 dòng yêu thích
-        public async Task<(bool Success, string? Error)> UpdateAsync(int id, UpdateWishlistDto dto)
+        public async Task<bool> DeleteAsync(int id, string userId, bool isStaff)
         {
-            var wishlist = await _repository.GetByIdAsync(id);
-            if (wishlist is null)
-                return (false, "Không tìm thấy mục yêu thích.");
-
-            if (!await _repository.ProductExistsAsync(dto.ProductId))
-                return (false, "Sản phẩm không tồn tại.");
-
-            if (wishlist.ProductId != dto.ProductId
-                && await _repository.IsWishlistedAsync(wishlist.CustomerId, dto.ProductId))
-                return (false, "Sản phẩm đã có trong danh sách yêu thích.");
-
-            wishlist.ProductId = dto.ProductId;
-            await _repository.UpdateAsync(wishlist);
-            return (true, null);
-        }
-
-        public async Task<bool> DeleteAsync(int id)
-        {
-            var wishlist = await _repository.GetByIdAsync(id);
+            var wishlist = await _repository.GetByIdWithDetailsAsync(id);
             if (wishlist is null) return false;
+            await EnsureCustomerAccessAsync(wishlist.CustomerId, userId, isStaff);
             await _repository.DeleteAsync(wishlist);
             return true;
         }
 
-        public async Task<bool> DeleteByCustomerAndProductAsync(int customerId, int productId)
+        public async Task<bool> DeleteByCustomerAndProductAsync(int customerId, int productId, string userId, bool isStaff)
         {
+            await EnsureCustomerAccessAsync(customerId, userId, isStaff);
             var existing = await _repository.GetByCustomerAndProductAsync(customerId, productId);
             if (existing is null) return false;
             await _repository.DeleteAsync(existing);
             return true;
         }
 
-        public async Task<(bool Success, string Message, bool IsWishlisted, WishlistDto? Data)> ToggleAsync(int customerId, int productId)
+        public async Task<(bool Success, string Message, bool IsWishlisted, WishlistDto? Data)> ToggleAsync(int customerId, int productId, string userId, bool isStaff)
         {
+            customerId = await ResolveCustomerIdAsync(customerId, userId, isStaff);
             if (!await _repository.CustomerExistsAsync(customerId))
                 return (false, "Khách hàng không tồn tại.", false, null);
 
@@ -117,9 +100,22 @@ namespace ClothesStore.Api.Services
             return (true, "Đã thêm sản phẩm vào danh sách yêu thích.", true, _mapper.Map<WishlistDto>(created));
         }
 
-        public async Task<bool> IsWishlistedAsync(int customerId, int productId)
+        public async Task<bool> IsWishlistedAsync(int customerId, int productId, string userId, bool isStaff)
         {
+            customerId = await ResolveCustomerIdAsync(customerId, userId, isStaff);
             return await _repository.IsWishlistedAsync(customerId, productId);
         }
+
+        private async Task<int> ResolveCustomerIdAsync(int requestedCustomerId, string userId, bool isStaff)
+        {
+            if (isStaff) return requestedCustomerId;
+            var customer = await _customerRepository.GetByApplicationUserIdAsync(userId);
+            if (customer is null || customer.Id != requestedCustomerId)
+                throw new ForbiddenException("Bạn chỉ được truy cập danh sách yêu thích của chính mình.");
+            return customer.Id;
+        }
+
+        private Task EnsureCustomerAccessAsync(int customerId, string userId, bool isStaff)
+            => ResolveCustomerIdAsync(customerId, userId, isStaff);
     }
 }

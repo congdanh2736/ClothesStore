@@ -13,14 +13,15 @@ namespace ClothesStore.Api.Mappings
                     opt => opt.MapFrom(src => src.Product != null ? src.Product.Name : null))
                 .ForMember(dest => dest.ProductImageUrl,
                     opt => opt.MapFrom(src => src.Product != null && src.Product.ProductImages != null
-                        ? src.Product.ProductImages.FirstOrDefault()!.ImageUrl
+                        ? src.Product.ProductImages.Select(image => image.ImageUrl).FirstOrDefault()
                         : null))
                 .ForMember(dest => dest.Price,
                     opt => opt.MapFrom(src => src.Product != null && src.Product.ProductVariants != null && src.Product.ProductVariants.Any()
                         ? src.Product.ProductVariants.Min(v => v.Price)
                         : 0))
                 .ForMember(dest => dest.InStock,
-                    opt => opt.MapFrom(src => src.Product != null && src.Product.ProductVariants != null && src.Product.ProductVariants.Any()));
+                    opt => opt.MapFrom(src => src.Product != null && src.Product.ProductVariants != null
+                        && src.Product.ProductVariants.Any(variant => variant.StoreStocks.Any(stock => stock.Quantity > 0))));
 
             CreateMap<CreateWishlistDto, Wishlist>();
         }

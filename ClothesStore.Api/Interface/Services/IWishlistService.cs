@@ -1,14 +1,15 @@
 using ClothesStore.Api.DTOs.Wishlist;
-using ClothesStore.Api.Interface.Services.Base;
 
 namespace ClothesStore.Api.Interface.Services
 {
-    // Kế thừa IService: GetAllAsync, GetByIdAsync, CreateAsync, UpdateAsync, DeleteAsync đã có sẵn ở interface cha
-    public interface IWishlistService : IService<WishlistDto, CreateWishlistDto, UpdateWishlistDto>
+    public interface IWishlistService
     {
-        Task<IEnumerable<WishlistDto>> GetByCustomerIdAsync(int customerId);
-        Task<bool> DeleteByCustomerAndProductAsync(int customerId, int productId);
-        Task<(bool Success, string Message, bool IsWishlisted, WishlistDto? Data)> ToggleAsync(int customerId, int productId);
-        Task<bool> IsWishlistedAsync(int customerId, int productId);
+        Task<IEnumerable<WishlistDto>> GetAllAsync();
+        Task<IEnumerable<WishlistDto>> GetByCustomerIdAsync(int customerId, string userId, bool isStaff);
+        Task<(bool Success, string? Error, WishlistDto? Data)> CreateAsync(CreateWishlistDto dto, string userId, bool isStaff);
+        Task<bool> DeleteAsync(int id, string userId, bool isStaff);
+        Task<bool> DeleteByCustomerAndProductAsync(int customerId, int productId, string userId, bool isStaff);
+        Task<(bool Success, string Message, bool IsWishlisted, WishlistDto? Data)> ToggleAsync(int customerId, int productId, string userId, bool isStaff);
+        Task<bool> IsWishlistedAsync(int customerId, int productId, string userId, bool isStaff);
     }
 }
