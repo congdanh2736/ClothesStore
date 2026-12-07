@@ -4,7 +4,7 @@
  * Luật của backend (ReviewService):
  *   - Chỉ đánh giá sản phẩm đã mua trong đơn Hoàn tất / Đã trả hàng, mỗi sản phẩm 1 lần
  *   - 1 đến 5 sao, bình luận tối đa 1000 ký tự, tối đa 3 ảnh
- *   - Backend nhận ĐƯỜNG DẪN ảnh (chưa có API tải ảnh lên) nên form cho dán link ảnh.
+ *   - Ảnh được tải lên API trước khi lưu; hỗ trợ JPEG, PNG, WebP, tối đa 3 ảnh.
  */
 import { openModal, toast, errMsg, ICONS } from "./shell.js";
 import { shopApi } from "./shopApi.js";
@@ -25,9 +25,10 @@ export function openReviewForm({ productId, productName, review, onSaved }) {
             <div class="field mt-3"><label for="rvComment">Nhận xét</label>
                 <textarea class="textarea" id="rvComment" maxlength="1000" placeholder="Chất vải, form dáng, size có vừa không...">${escapeHtml(review?.comment ?? "")}</textarea>
                 <span class="hint"><span id="rvCount">0</span>/1000 ký tự</span></div>
-            <div class="field mt-3"><span class="label">${ICONS.camera} Ảnh thực tế (tối đa 3 đường dẫn ảnh)</span>
-                ${[0, 1, 2].map(i => `<input class="input" type="url" data-img placeholder="https://..." value="${escapeHtml(urls[i] ?? "")}">`).join("")}
-            </div>`,
+            <div class="field mt-3"><label for="rvImages">${ICONS.camera} Ảnh thực tế (JPEG, PNG, WebP; tối đa 3 ảnh)</label>
+                ${urls.length ? `<div class="text-sm text-muted">Đang giữ ${urls.length} ảnh hiện có.</div>` : ""}
+                <input class="input" id="rvImages" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                <span class="hint">Có thể tải thêm tối đa ${3 - urls.length} ảnh.</span></div>`,
         footer: `<button class="btn btn-ghost" data-close>Hủy</button><button class="btn btn-primary" id="rvSave">${review ? "Lưu thay đổi" : "Gửi đánh giá"}</button>`
     });
     const q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (el.querySelector(s));
@@ -41,13 +42,16 @@ export function openReviewForm({ productId, productName, review, onSaved }) {
         if (b) { rating = Number(/** @type {HTMLElement} */ (b).dataset.star); drawStars(); }
     });
     const comment = /** @type {HTMLTextAreaElement} */ (q("#rvComment"));
+    const imageInput = /** @type {HTMLInputElement} */ (q("#rvImages"));
     const count = () => { q("#rvCount").textContent = String(comment.value.length); };
     comment.addEventListener("input", count); count();
 
     q("#rvSave").addEventListener("click", async () => {
-        const imageUrls = [...el.querySelectorAll("[data-img]")].map(i => /** @type {HTMLInputElement} */ (i).value.trim()).filter(Boolean);
-        const data = { productId, rating, comment: comment.value.trim(), imageUrls };
+        const files = [...(imageInput.files ?? [])];
+        if (files.length + urls.length > 3) { toast("Tổng số ảnh đính kèm tối đa là 3.", "error"); return; }
         try {
+            const imageUrls = files.length ? [...urls, ...await shopApi.reviews.uploadImages(files)] : urls;
+            const data = { productId, rating, comment: comment.value.trim(), imageUrls };
             if (review) await shopApi.reviews.update(review.id, data); else await shopApi.reviews.create(data);
             toast(review ? "Đã cập nhật đánh giá." : "Cảm ơn bạn đã đánh giá!", "success");
             close();

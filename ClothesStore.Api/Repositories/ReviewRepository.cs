@@ -35,7 +35,7 @@ namespace ClothesStore.Api.Repositories
             => await _context.Reviews
                 .Include(r => r.Customer)
                 .Include(r => r.Images)
-                .Where(r => r.ProductId == productId)
+                .Where(r => r.ProductId == productId && !r.IsHidden)
                 .OrderByDescending(r => r.CreatedAt)
                 .ToListAsync();
 
