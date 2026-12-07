@@ -25,7 +25,7 @@ const table = createDataTable({
     container: tableContainer,
     paginationContainer: paginationContainer,
     searchFields: ["name", "type", "id"],
-    sortBy: (a, b) => b.id - a.id,
+    sortBy: (a, b) => a.id - b.id,
     emptyText: "Chưa có bộ sưu tập hay công nghệ nào.",
     columns: [
         { key: "id", title: "Mã", width: "70px" },

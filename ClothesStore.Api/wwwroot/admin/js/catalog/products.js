@@ -29,7 +29,7 @@ const table = createDataTable({
     container: tableContainer,
     paginationContainer: paginationContainer,
     searchFields: ["name", "id", "categoryName"],
-    sortBy: (a, b) => b.id - a.id, // Sản phẩm mới nhất lên đầu
+    sortBy: (a, b) => a.id - b.id, // Sắp xếp theo mã tăng dần
     emptyText: "Chưa có sản phẩm nào.",
     columns: [
         { key: "id", title: "Mã", width: "70px" },
