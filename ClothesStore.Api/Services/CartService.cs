@@ -9,25 +9,29 @@ namespace ClothesStore.Api.Services
     public class CartService : ICartService
     {
         private readonly ICartRepository _cartRepository;
+        private readonly ICustomerRepository _customerRepository;
         private readonly IInventoryService _inventory; // [THÊM] để kiểm tra tồn kho khi thêm vào giỏ
 
         // [SỬA] thêm tham số IInventoryService
-        public CartService(ICartRepository cartRepository, IInventoryService inventory)
+        public CartService(ICartRepository cartRepository, ICustomerRepository customerRepository, IInventoryService inventory)
         {
             _cartRepository = cartRepository;
+            _customerRepository = customerRepository;
             _inventory = inventory; // [THÊM]
         }
 
-        public async Task<CartResponseDto?> GetCartByCustomerAsync(int customerId)
+        public async Task<CartResponseDto?> GetCartByCustomerAsync(int customerId, string userId, bool isStaff)
         {
+            await EnsureCustomerAccessAsync(customerId, userId, isStaff);
             var cart = await _cartRepository.GetCartByCustomerIdAsync(customerId);
             if (cart == null) return null;
 
             return MapToCartResponseDto(cart);
         }
 
-        public async Task<CartResponseDto> AddItemToCartAsync(AddToCartRequestDto request)
+        public async Task<CartResponseDto> AddItemToCartAsync(AddToCartRequestDto request, string userId, bool isStaff)
         {
+            await EnsureCustomerAccessAsync(request.CustomerId, userId, isStaff);
             if (!await _cartRepository.CustomerExistsAsync(request.CustomerId))
                 throw new NotFoundException("Khách hàng không tồn tại.");
 
@@ -65,17 +69,18 @@ namespace ClothesStore.Api.Services
             }
 
             await _cartRepository.SaveChangesAsync();
-            var updatedCart = await GetCartByCustomerAsync(request.CustomerId);
+            var updatedCart = await GetCartByCustomerAsync(request.CustomerId, userId, isStaff);
             return updatedCart!;
         }
 
-        public async Task<CartResponseDto> UpdateCartItemQuantityAsync(UpdateCartItemRequestDto request)
+        public async Task<CartResponseDto> UpdateCartItemQuantityAsync(UpdateCartItemRequestDto request, string userId, bool isStaff)
         {
             var cartItem = await _cartRepository.GetCartItemByIdAsync(request.CartItemId);
             // [SỬA] Exception -> NotFoundException
             if (cartItem == null) throw new NotFoundException("Không tìm thấy sản phẩm trong giỏ hàng.");
 
             var customerId = cartItem.Cart?.CustomerId ?? 0;
+            await EnsureCustomerAccessAsync(customerId, userId, isStaff);
 
             if (request.Quantity <= 0)
             {
@@ -95,18 +100,21 @@ namespace ClothesStore.Api.Services
             return MapToCartResponseDto(cart);
         }
 
-        public async Task<bool> RemoveItemFromCartAsync(int cartItemId)
+        public async Task<bool> RemoveItemFromCartAsync(int cartItemId, string userId, bool isStaff)
         {
             var cartItem = await _cartRepository.GetCartItemByIdAsync(cartItemId);
             if (cartItem == null) return false;
+
+            await EnsureCustomerAccessAsync(cartItem.Cart?.CustomerId ?? 0, userId, isStaff);
 
             _cartRepository.RemoveCartItem(cartItem);
             await _cartRepository.SaveChangesAsync();
             return true;
         }
 
-        public async Task<bool> ClearCartAsync(int customerId)
+        public async Task<bool> ClearCartAsync(int customerId, string userId, bool isStaff)
         {
+            await EnsureCustomerAccessAsync(customerId, userId, isStaff);
             var cart = await _cartRepository.GetCartByCustomerIdAsync(customerId);
             if (cart == null) return false;
 
@@ -119,6 +127,14 @@ namespace ClothesStore.Api.Services
             var totalStock = await _inventory.GetTotalStockAsync(variantId);
             if (quantity > totalStock)
                 throw new BusinessException($"Sản phẩm chỉ còn {totalStock} chiếc trong kho.");
+        }
+
+        private async Task EnsureCustomerAccessAsync(int customerId, string userId, bool isStaff)
+        {
+            if (isStaff) return;
+            var customer = await _customerRepository.GetByApplicationUserIdAsync(userId);
+            if (customer is null || customer.Id != customerId)
+                throw new ForbiddenException("Bạn chỉ được truy cập giỏ hàng của chính mình.");
         }
 
         private CartResponseDto MapToCartResponseDto(Cart cart)

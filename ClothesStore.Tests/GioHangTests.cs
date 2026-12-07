@@ -14,10 +14,11 @@ namespace ClothesStore.Tests
         {
             using var sp = TestHelper.BuildServices();
             var d = SampleData.Create(sp.Db());
+            await TestHelper.LinkCustomerToUserAsync(sp, d);
 
             // Chưa chọn size = chưa có biến thể (VariantId = 0)
             var ex = await Assert.ThrowsAsync<NotFoundException>(() => sp.Get<ICartService>()
-                .AddItemToCartAsync(new AddToCartRequestDto { CustomerId = d.Customer.Id, VariantId = 0, Quantity = 1 }));
+                .AddItemToCartAsync(new AddToCartRequestDto { CustomerId = d.Customer.Id, VariantId = 0, Quantity = 1 }, TestHelper.UserId, false));
             Assert.Equal("Biến thể sản phẩm không tồn tại.", ex.Message);
         }
 
@@ -26,9 +27,10 @@ namespace ClothesStore.Tests
         {
             using var sp = TestHelper.BuildServices();
             var d = SampleData.Create(sp.Db());
+            await TestHelper.LinkCustomerToUserAsync(sp, d);
 
             var ex = await Assert.ThrowsAsync<BusinessException>(() => sp.Get<ICartService>()
-                .AddItemToCartAsync(new AddToCartRequestDto { CustomerId = d.Customer.Id, VariantId = d.VariantM.VariantId, Quantity = 9999 }));
+                .AddItemToCartAsync(new AddToCartRequestDto { CustomerId = d.Customer.Id, VariantId = d.VariantM.VariantId, Quantity = 9999 }, TestHelper.UserId, false));
 
             Assert.Equal("Sản phẩm chỉ còn 10 chiếc trong kho.", ex.Message);
             Assert.Equal(0, await sp.Db().CartItems.CountAsync());
@@ -39,11 +41,12 @@ namespace ClothesStore.Tests
         {
             using var sp = TestHelper.BuildServices();
             var d = SampleData.Create(sp.Db());
+            await TestHelper.LinkCustomerToUserAsync(sp, d);
             var cart = sp.Get<ICartService>();
             var request = new AddToCartRequestDto { CustomerId = d.Customer.Id, VariantId = d.VariantM.VariantId, Quantity = 1 };
 
-            await cart.AddItemToCartAsync(request);
-            var result = await cart.AddItemToCartAsync(request);
+            await cart.AddItemToCartAsync(request, TestHelper.UserId, false);
+            var result = await cart.AddItemToCartAsync(request, TestHelper.UserId, false);
 
             var item = Assert.Single(result.Items);
             Assert.Equal(2, item.Quantity);
