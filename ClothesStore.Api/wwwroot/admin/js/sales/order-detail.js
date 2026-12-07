@@ -19,7 +19,7 @@
  * ============================================================================
  */
 
-import { initAdminLayout, setPageTitle } from "../layout.js";
+import { initAdminLayout, navigateAdmin, setPageTitle } from "../layout.js";
 import { orderApi, orderItemApi } from "../../../assets/js/api/orderApi.js";
 import { paymentApi } from "../../../assets/js/api/paymentApi.js";
 import { shipmentApi } from "../../../assets/js/api/shipmentApi.js";
@@ -287,7 +287,7 @@ async function handleDeleteOrder() {
     try {
         await orderApi.remove(order.id);
         toast.success(`Đã xóa đơn hàng #${order.id}.`);
-        window.location.href = "orders.html";
+        navigateAdmin("orders.html");
     } catch (err) {
         toast.error(err.message);
     }

@@ -14,7 +14,7 @@
  * ============================================================================
  */
 
-import { initAdminLayout } from "../layout.js";
+import { initAdminLayout, navigateAdmin } from "../layout.js";
 import { customerApi } from "../../../assets/js/api/customerApi.js";
 import { membershipApi } from "../../../assets/js/api/membershipApi.js";
 import { isAdmin } from "../../../assets/js/core/auth.js";
@@ -69,7 +69,7 @@ const table = createDataTable({
         { key: "wishlistCount", title: "Yêu thích", align: "right", render: row => formatNumber(row.wishlistCount) }
     ],
     actions: [
-        { label: "Xem", onClick: row => { window.location.href = detailUrl(row.id); } },
+        { label: "Xem", onClick: row => { navigateAdmin(detailUrl(row.id)); } },
         { label: "Sửa", onClick: row => openCustomerForm({ customer: row, tiers, onSaved: () => loadCustomers({ keepPage: true }) }) },
         // visible: chỉ hiện nút Xóa cho Admin (Employee gọi API xóa cũng bị server chặn 403)
         { label: "Xóa", danger: true, visible: () => isAdmin(), onClick: row => removeCustomer(row) }

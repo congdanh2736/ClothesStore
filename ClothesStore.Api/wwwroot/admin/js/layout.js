@@ -41,6 +41,10 @@
 import { requireStaff, requireAdmin, isAdmin, getUser, getDisplayName, logout } from "../../assets/js/core/auth.js";
 import { ROLES, ROLE_LABELS } from "../../assets/js/core/config.js";
 import { confirmDialog } from "../../assets/js/components/modal.js";
+import { navigateAdmin, startAdminRouter } from "./router.js";
+
+startAdminRouter();
+export { navigateAdmin };
 
 // Đường dẫn tới 2 file "mảnh" HTML
 const SIDEBAR_URL = "/admin/partials/sidebar.html";

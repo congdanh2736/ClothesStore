@@ -126,7 +126,7 @@
     padding: 9px var(--space-3);
     border-radius: var(--radius);
     color: #c9cfdd;
-    transition: background var(--transition), color var(--transition);
+    transition: background var(--transition), color var(--transition), transform 220ms cubic-bezier(.2,.75,.25,1);
 }
 .nav-link:hover {
     background: rgba(255, 255, 255, 0.06);
@@ -138,6 +138,7 @@
 .nav-link.is-active {
     background: var(--color-primary);
     color: #fff;
+    transform: translateX(4px);
 }
 
 /* Biểu tượng nhỏ trước mỗi mục menu (vẽ bằng SVG trong sidebar.html).
@@ -184,6 +185,54 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;    /* tiêu đề dài quá thì hiện "..." */
+}
+
+/* Chuyển trang trong Admin: nội dung trượt nhẹ, tiêu đề và menu đổi trạng thái mượt. */
+.admin-content.route-leaving {
+    animation: adminRouteLeave 100ms ease-in both;
+    pointer-events: none;
+}
+.admin-content.route-entering {
+    animation: adminRouteEnter 240ms cubic-bezier(.2,.75,.25,1) both;
+}
+.topbar.route-changing .topbar-title {
+    animation: adminTopbarEnter 280ms cubic-bezier(.2,.75,.25,1) both;
+}
+.topbar.route-changing::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 28%;
+    height: 2px;
+    background: var(--color-primary);
+    animation: adminRouteProgress 700ms ease-in-out infinite alternate;
+}
+
+@keyframes adminRouteLeave {
+    to { opacity: 0; transform: translateY(-5px); }
+}
+@keyframes adminRouteEnter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes adminTopbarEnter {
+    from { opacity: .25; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes adminRouteProgress {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(360%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-content.route-leaving,
+    .admin-content.route-entering,
+    .topbar.route-changing .topbar-title,
+    .topbar.route-changing::after {
+        animation-duration: 1ms;
+    }
+    .sidebar .nav-link { transition-duration: 1ms; }
 }
 
 .topbar-user {
