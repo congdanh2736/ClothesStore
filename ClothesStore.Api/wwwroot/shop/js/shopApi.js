@@ -275,6 +275,13 @@ export const shopApi = {
             if (USE_MOCK) return reply(allReviews().filter(r => r.customerId === id));
             return get(`/Review/customer/${id}`);
         },
+        /** POST /api/Review/images - multipart file upload */
+        async uploadImages(/** @type {File[]} */ files) {
+            const form = new FormData();
+            files.forEach(file => form.append("files", file));
+            const result = await post("/Review/images", form);
+            return result.imageUrls ?? result.ImageUrls ?? [];
+        },
         /** POST /api/Review  { customerId, productId, rating, comment, imageUrls (tối đa 3) } */
         async create(/** @type {{productId:number, rating:number, comment:string, imageUrls:string[]}} */ data) {
             const id = await customerId();

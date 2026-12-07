@@ -45,6 +45,7 @@ if (await initAccount("reviews")) {
             $("reviewList").innerHTML = mine.length ? mine.map(r => `
                 <article class="panel panel-pad stack" style="gap:10px">
                     <div class="line-item">${thumb(images.get(r.productId))}<div class="grow"><a class="fw-bold" href="/shop/product.html?id=${r.productId}">${escapeHtml(r.productName)}</a>
+                        ${r.isHidden ? '<div class="text-sm text-muted">Đánh giá này đang bị ẩn với người dùng khác.</div>' : ''}
                         <div class="row wrap mt-1">${stars(r.rating)}<span class="text-xs text-muted">${formatDateTime(r.createdAt)}</span></div></div>
                         <div class="row"><button class="btn btn-sm btn-outline" data-edit="${r.id}">${ICONS.edit} Sửa</button>
                             <button class="btn btn-sm btn-ghost" data-del="${r.id}">${ICONS.trash}</button></div></div>

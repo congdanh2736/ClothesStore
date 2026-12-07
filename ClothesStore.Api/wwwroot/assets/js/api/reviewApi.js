@@ -4,7 +4,7 @@
  * ============================================================================
  */
 
-import { get, post, put, del } from "../core/http.js";
+import { get, post, put, patch, del } from "../core/http.js";
 
 const BASE = "/Review";
 
@@ -63,5 +63,9 @@ export const reviewApi = {
      * @param {number} id
      * @returns {Promise<void>}
      */
-    remove: id => del(`${BASE}/${id}`)
+    remove: id => del(`${BASE}/${id}`),
+    /** Admin/Employee xóa đánh giá vi phạm qua endpoint quản trị. */
+    adminRemove: id => del(`${BASE}/admin/${id}`),
+    /** Admin/Employee ẩn hoặc khôi phục đánh giá. */
+    setVisibility: (id, isHidden) => patch(`${BASE}/admin/${id}/visibility?isHidden=${isHidden}`)
 };

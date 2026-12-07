@@ -185,6 +185,7 @@ builder.Services.AddScoped<IWishlistService, WishlistService>();
 // Review
 builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IReviewImageStorageService, ReviewImageStorageService>();
 // Category
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
