@@ -11,6 +11,7 @@ import { productApi } from "../../../assets/js/api/productApi.js";
 import { categoryApi } from "../../../assets/js/api/catalogApi.js";
 import { formModal, confirmDialog } from "../../../assets/js/components/modal.js";
 import { toast } from "../../../assets/js/components/toast.js";
+import { getDescendantCategoryIds } from "./category-tree.js";
 
 // Lấy các thẻ HTML trên trang
 const tableContainer = document.getElementById("tableContainer");
@@ -187,7 +188,8 @@ if (await initAdminLayout({ title: "Sản phẩm" })) {
     categoryFilter?.addEventListener("change", () => {
         const selectedId = Number(categoryFilter.value);
         if (selectedId) {
-            table.setFilter(row => row.categoryId === selectedId);
+            const allowedIds = getDescendantCategoryIds(categories, selectedId);
+            table.setFilter(row => allowedIds.has(row.categoryId));
         } else {
             table.setFilter(null); // Chọn "-- Tất cả danh mục --" thì bỏ lọc
         }
