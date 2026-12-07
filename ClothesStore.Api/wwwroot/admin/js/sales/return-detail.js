@@ -4,7 +4,7 @@
  * ============================================================================
  */
 
-import { initAdminLayout, setPageTitle } from "../layout.js";
+import { initAdminLayout, navigateAdmin, setPageTitle } from "../layout.js";
 import { returnApi } from "../../../assets/js/api/returnApi.js";
 import {
     escapeHtml,
@@ -230,7 +230,7 @@ async function handleDelete() {
         await returnApi.remove(returnId);
         toast.success("Đã xóa yêu cầu đổi/trả.");
         setTimeout(() => {
-            window.location.href = "returns.html";
+            navigateAdmin("returns.html");
         }, 800);
     } catch (err) {
         toast.error(err.message);

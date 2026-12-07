@@ -14,7 +14,7 @@
  * ============================================================================
  */
 
-import { initAdminLayout } from "../layout.js";
+import { initAdminLayout, navigateAdmin } from "../layout.js";
 import { orderApi } from "../../../assets/js/api/orderApi.js";
 import { promotionApi } from "../../../assets/js/api/promotionApi.js";
 import { customerApi, addressApi } from "../../../assets/js/api/customerApi.js";
@@ -115,7 +115,7 @@ const table = createDataTable({
         }
     ],
     actions: [
-        { label: "Xem", onClick: row => { window.location.href = detailUrl(row.id); } },
+        { label: "Xem", onClick: row => { navigateAdmin(detailUrl(row.id)); } },
         {
             label: "Xác nhận",
             visible: row => row.status === ORDER_STATUS.PENDING,

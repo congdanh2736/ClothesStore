@@ -4,7 +4,7 @@
  * ============================================================================
  */
 
-import { initAdminLayout } from "../layout.js";
+import { initAdminLayout, navigateAdmin } from "../layout.js";
 import { createDataTable } from "../../../assets/js/components/table.js";
 import { escapeHtml, formatMoney } from "../../../assets/js/core/utils.js";
 import { productApi } from "../../../assets/js/api/productApi.js";
@@ -63,7 +63,7 @@ const table = createDataTable({
         }
     ],
     actions: [
-        { label: "Chi tiết", onClick: row => window.location.href = `product-detail.html?id=${row.id}` },
+        { label: "Chi tiết", onClick: row => navigateAdmin(`product-detail.html?id=${row.id}`) },
         { label: "Sửa", onClick: row => openForm(row) },
         { label: "Xóa", danger: true, onClick: row => removeRow(row) }
     ]

@@ -13,7 +13,7 @@
  * ============================================================================
  */
 
-import { initAdminLayout } from "../layout.js";
+import { initAdminLayout, navigateAdmin } from "../layout.js";
 import { shipmentApi } from "../../../assets/js/api/shipmentApi.js";
 import { orderApi } from "../../../assets/js/api/orderApi.js";
 import {
@@ -92,7 +92,7 @@ const table = createDataTable({
     actions: [
         {
             label: "Xem đơn",
-            onClick: row => { window.location.href = `order-detail.html?id=${row.orderId}`; }
+            onClick: row => { navigateAdmin(`order-detail.html?id=${row.orderId}`); }
         },
         {
             label: "Đã giao",

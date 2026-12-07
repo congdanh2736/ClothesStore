@@ -4,7 +4,7 @@
  * ============================================================================
  */
 
-import { initAdminLayout } from "../layout.js";
+import { initAdminLayout, navigateAdmin } from "../layout.js";
 import { returnApi } from "../../../assets/js/api/returnApi.js";
 import {
     escapeHtml,
@@ -82,7 +82,7 @@ const table = createDataTable({
         {
             label: "Chi tiết",
             onClick: row => {
-                window.location.href = `return-detail.html?id=${row.id}`;
+                navigateAdmin(`return-detail.html?id=${row.id}`);
             }
         },
         {
