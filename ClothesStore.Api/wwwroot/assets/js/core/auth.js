@@ -354,6 +354,18 @@ export function requireCustomer() {
 }
 
 /**
+ * Khu vực shop cho khách chưa đăng nhập hoặc Customer.
+ * Nhân sự không được dùng URL shop để đi vòng qua khu vực quản trị.
+ */
+export function requireShopArea() {
+    if (isStaff()) {
+        window.location.replace(PAGES.ADMIN_HOME);
+        return false;
+    }
+    return true;
+}
+
+/**
  * Dành cho trang đăng nhập: nếu đã đăng nhập rồi thì khỏi bắt đăng nhập lại,
  * chuyển thẳng vào trong luôn.
  *     // ở đầu admin/login.html
