@@ -10,7 +10,7 @@ import { productApi, productVariantApi, productImageApi } from "../../../assets/
 import { categoryApi, collectionTechApi } from "../../../assets/js/api/catalogApi.js";
 import { escapeHtml, formatMoney, formatNumber, getIdFromUrl } from "../../../assets/js/core/utils.js";
 import { renderTable } from "../../../assets/js/components/table.js";
-import { formModal, confirmDialog } from "../../../assets/js/components/modal.js";
+import { openModal, formModal, confirmDialog } from "../../../assets/js/components/modal.js";
 import { toast } from "../../../assets/js/components/toast.js";
 
 // Đảm bảo an toàn nếu trình duyệt đang lưu cache file productApi.js cũ
@@ -25,6 +25,13 @@ if (!productApi.removeFromCollection) {
 }
 if (!productVariantApi.getByProduct) {
     productVariantApi.getByProduct = productId => get(`/ProductVariant/product/${productId}`);
+}
+if (!productImageApi.upload) {
+    productImageApi.upload = (id, files) => {
+        const form = new FormData();
+        for (const file of files) form.append("files", file);
+        return post(`/ProductImage/product/${id}/upload`, form);
+    };
 }
 
 // Tiện ích lấy thẻ theo id
@@ -308,24 +315,104 @@ async function loadImages() {
 }
 
 function openAddImageForm() {
-    formModal({
+    /** @type {string[]} */
+    let previewUrls = [];
+    const clearPreviews = () => {
+        previewUrls.forEach(url => URL.revokeObjectURL(url));
+        previewUrls = [];
+    };
+
+    const modal = openModal({
         title: "Thêm hình ảnh cho sản phẩm",
-        fields: [
-            {
-                name: "imageUrl",
-                label: "Đường dẫn URL hình ảnh",
-                required: true,
-                placeholder: "Ví dụ: https://images.unsplash.com/... hoặc /assets/images/sp1.jpg"
+        wrapInForm: true,
+        onClose: clearPreviews,
+        content: `
+            <div class="alert alert-danger mb-4" id="imgUploadError" role="alert" style="display: none;"></div>
+            <div class="form-group">
+                <label class="form-label" for="productImageFiles">Tải ảnh từ máy tính</label>
+                <input class="input" type="file" id="productImageFiles" accept="image/jpeg,image/png,image/webp" multiple>
+                <div class="form-hint">Hỗ trợ JPEG, PNG, WebP (tối đa 5 MB/ảnh, tối đa 5 ảnh/lần).</div>
+                <div id="imagePreviewList" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;"></div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="productImageUrl">Hoặc nhập đường dẫn URL hình ảnh</label>
+                <input class="input" type="text" id="productImageUrl" placeholder="Ví dụ: https://images.unsplash.com/... hoặc /assets/images/sp1.jpg">
+                <div class="form-hint">Có thể chọn ảnh từ máy, dán đường dẫn URL, hoặc dùng cả hai.</div>
+            </div>
+        `,
+        footer: `
+            <button type="button" class="btn btn-secondary" data-close>Hủy</button>
+            <button type="submit" class="btn btn-primary" id="btnSubmitProductImages">Thêm ảnh</button>
+        `
+    });
+
+    const errorBox = /** @type {HTMLDivElement} */ (modal.body.querySelector("#imgUploadError"));
+    const fileInput = /** @type {HTMLInputElement} */ (modal.body.querySelector("#productImageFiles"));
+    const previewList = /** @type {HTMLDivElement} */ (modal.body.querySelector("#imagePreviewList"));
+    const urlInput = /** @type {HTMLInputElement} */ (modal.body.querySelector("#productImageUrl"));
+    const submitBtn = /** @type {HTMLButtonElement} */ (modal.footer.querySelector("#btnSubmitProductImages"));
+
+    const showError = message => {
+        errorBox.textContent = message;
+        errorBox.style.display = message ? "block" : "none";
+    };
+
+    fileInput.addEventListener("change", () => {
+        clearPreviews();
+        showError("");
+        const files = [...(fileInput.files ?? [])];
+        previewList.innerHTML = "";
+        for (const file of files) {
+            const objUrl = URL.createObjectURL(file);
+            previewUrls.push(objUrl);
+            const img = document.createElement("img");
+            img.src = objUrl;
+            img.alt = file.name;
+            img.title = file.name;
+            img.style.cssText = "width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--color-border);";
+            previewList.appendChild(img);
+        }
+    });
+
+    modal.form.addEventListener("submit", async event => {
+        event.preventDefault();
+        showError("");
+
+        const files = [...(fileInput.files ?? [])];
+        const url = urlInput.value.trim();
+
+        if (files.length === 0 && !url) {
+            showError("Vui lòng chọn ảnh từ máy hoặc nhập đường dẫn URL hình ảnh.");
+            return;
+        }
+        if (files.length > 5) {
+            showError("Mỗi lần chỉ được tải tối đa 5 ảnh.");
+            return;
+        }
+
+        modal.element.dataset.busy = "true";
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Đang tải lên...";
+
+        try {
+            if (files.length > 0) {
+                await productImageApi.upload(productId, files);
             }
-        ],
-        submitText: "Thêm ảnh",
-        onSubmit: async data => {
-            await productImageApi.create({
-                productId: productId,
-                imageUrl: data.imageUrl.trim()
-            });
+            if (url) {
+                await productImageApi.create({
+                    productId: productId,
+                    imageUrl: url
+                });
+            }
+            delete modal.element.dataset.busy;
+            modal.close();
             toast.success("Thêm hình ảnh thành công!");
             await loadProductDetail();
+        } catch (err) {
+            delete modal.element.dataset.busy;
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Thêm ảnh";
+            showError(err.message || "Không thể thêm hình ảnh.");
         }
     });
 }

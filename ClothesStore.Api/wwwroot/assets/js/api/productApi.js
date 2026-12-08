@@ -45,6 +45,13 @@ export const productImageApi = {
     getAll: () => get(`${PRODUCT_IMAGE}`),
     getById: id => get(`${PRODUCT_IMAGE}/${id}`),
     create: data => post(`${PRODUCT_IMAGE}`,data),
+    upload: (productId, files) => {
+        const form = new FormData();
+        for (const file of files) {
+            form.append("files", file);
+        }
+        return post(`${PRODUCT_IMAGE}/product/${productId}/upload`, form);
+    },
     update: (id, data) => put(`${PRODUCT_IMAGE}/${id}`,data),
     remove: id => del(`${PRODUCT_IMAGE}/${id}`)
 };
