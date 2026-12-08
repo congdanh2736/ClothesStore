@@ -4,6 +4,7 @@ import { escapeHtml, formatNumber } from "../../../assets/js/core/utils.js";
 import { createDataTable } from "../../../assets/js/components/table.js";
 import { formModal } from "../../../assets/js/components/modal.js";
 import { toast } from "../../../assets/js/components/toast.js";
+import { isAdmin } from "../../../assets/js/core/auth.js";
 
 const storeFilter = document.getElementById("storeFilter");
 const table = createDataTable({
@@ -54,7 +55,12 @@ function openAdjustment() {
 if (await initAdminLayout({ title: "Tồn kho cửa hàng" })) {
     try {
         const stores = await storeApi.getAll();
-        storeFilter.innerHTML = '<option value="">Chọn cửa hàng</option>' + stores.map(store => `<option value="${Number(store.id)}">${escapeHtml(store.name || `Cửa hàng #${store.id}`)}</option>`).join("");
+        let visibleStores = stores;
+        if (!isAdmin()) {
+            const mine = await storeStockApi.getMyStore();
+            visibleStores = stores.filter(store => Number(store.id) === Number(mine.storeId));
+        }
+        storeFilter.innerHTML = '<option value="">Chọn cửa hàng</option>' + visibleStores.map(store => `<option value="${Number(store.id)}">${escapeHtml(store.name || `Cửa hàng #${store.id}`)}</option>`).join("");
     } catch (err) { toast.error(err.message); }
     storeFilter.addEventListener("change", loadStock);
     document.getElementById("btnReload").addEventListener("click", loadStock);
