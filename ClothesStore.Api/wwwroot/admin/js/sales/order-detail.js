@@ -38,6 +38,7 @@ import {
     formatNumber,
     formatDate,
     formatDateTime,
+    toDate,
     getIdFromUrl,
     orderStatusBadge,
     paymentStatusBadge,
@@ -114,6 +115,7 @@ function drawHeaderAndButtons() {
     const isConfirmed = order.status === ORDER_STATUS.CONFIRMED;
     const isShipping = order.status === ORDER_STATUS.SHIPPING;
     const isCancelled = order.status === ORDER_STATUS.CANCELLED;
+    const isPaid = (payment?.status ?? order.paymentStatus) === PAYMENT_STATUS.PAID;
 
     const currentShipmentStatus = shipment?.status ?? order.shipmentStatus;
     const canCancel = isPending
@@ -127,7 +129,7 @@ function drawHeaderAndButtons() {
 
     $("btnEditOrder").classList.toggle("hidden", !isPending);
     $("btnEditOrderCard").classList.toggle("hidden", !isPending);
-    $("btnAddItem").classList.toggle("hidden", !isPending);
+    $("btnAddItem").classList.toggle("hidden", !isPending || isPaid);
 
     $("btnConfirmOrder").classList.toggle("hidden", !isPending);
     $("btnCreateShipment").classList.toggle("hidden", !(isConfirmed && !shipment));
@@ -324,7 +326,9 @@ async function openEditOrderModal() {
     const promoOptions = promotions
         .filter(p => {
             // Giữ các mã đang trong thời hạn hoặc chính mã đang gắn trên đơn
-            const active = new Date(p.startDate) <= now && new Date(p.endDate) >= now;
+            const start = toDate(p.startDate);
+            const end = toDate(p.endDate);
+            const active = start && end && start <= now && end >= now;
             return active || p.id === order.promotionId;
         })
         .map(p => ({
@@ -379,11 +383,14 @@ function drawPaymentSection() {
     actionsBox.innerHTML = "";
 
     const isCancelled = order.status === ORDER_STATUS.CANCELLED;
+    const isClosedOrder = isCancelled
+        || order.status === ORDER_STATUS.COMPLETED
+        || order.status === ORDER_STATUS.RETURNED;
     const isPendingOrder = order.status === ORDER_STATUS.PENDING;
 
     if (!payment) {
         bodyBox.innerHTML = `<p class="text-muted">Đơn hàng này chưa có bản ghi giao dịch thanh toán.</p>`;
-        if (!isCancelled) {
+        if (!isClosedOrder) {
             const btnCreate = document.createElement("button");
             btnCreate.type = "button";
             btnCreate.className = "btn btn-primary btn-sm";
@@ -412,7 +419,7 @@ function drawPaymentSection() {
     `;
 
     // Các nút thao tác trên giao dịch thanh toán
-    const canUpdateStatus = !isCancelled
+    const canUpdateStatus = !isClosedOrder
         && (payment.status === PAYMENT_STATUS.PENDING || payment.status === PAYMENT_STATUS.FAILED);
 
     if (canUpdateStatus) {
@@ -433,8 +440,8 @@ function drawPaymentSection() {
         }
     }
 
-    // Đổi phương thức thanh toán: khi đơn còn Pending và chưa Paid
-    if (isPendingOrder && payment.status !== PAYMENT_STATUS.PAID) {
+    // Đổi phương thức thanh toán: khi đơn còn Pending và giao dịch đang Pending hoặc Failed
+    if (isPendingOrder && (payment.status === PAYMENT_STATUS.PENDING || payment.status === PAYMENT_STATUS.FAILED)) {
         const btnMethod = document.createElement("button");
         btnMethod.type = "button";
         btnMethod.className = "btn btn-secondary btn-sm";
@@ -443,8 +450,13 @@ function drawPaymentSection() {
         actionsBox.appendChild(btnMethod);
     }
 
-    // Admin có thể xóa giao dịch chưa thanh toán (nếu tạo nhầm)
-    if (isAdmin() && payment.status !== PAYMENT_STATUS.PAID) {
+    // Admin có thể xóa giao dịch chưa thanh toán/hoàn tiền của đơn đã hủy
+    const canDeletePayment = isAdmin()
+        && isCancelled
+        && payment.status !== PAYMENT_STATUS.PAID
+        && payment.status !== PAYMENT_STATUS.REFUNDED
+        && payment.status !== PAYMENT_STATUS.PARTIALLY_REFUNDED;
+    if (canDeletePayment) {
         const btnDel = document.createElement("button");
         btnDel.type = "button";
         btnDel.className = "btn btn-ghost btn-danger-text btn-sm";
@@ -609,30 +621,28 @@ function drawShipmentSection() {
     `;
 
     // Vận đơn chưa Delivered thì được sửa thông tin và cập nhật trạng thái (khi đơn đang Shipping)
-    if (shipment.status !== SHIPMENT_STATUS.DELIVERED) {
-        if (isShipping) {
-            const btnDelivered = document.createElement("button");
-            btnDelivered.type = "button";
-            btnDelivered.className = "btn btn-primary btn-sm";
-            btnDelivered.textContent = "Đã giao hàng";
-            btnDelivered.addEventListener("click", () => handleUpdateShipmentStatus(SHIPMENT_STATUS.DELIVERED));
-            actionsBox.appendChild(btnDelivered);
+    if (shipment.status !== SHIPMENT_STATUS.DELIVERED && isShipping) {
+        const btnDelivered = document.createElement("button");
+        btnDelivered.type = "button";
+        btnDelivered.className = "btn btn-primary btn-sm";
+        btnDelivered.textContent = "Đã giao hàng";
+        btnDelivered.addEventListener("click", () => handleUpdateShipmentStatus(SHIPMENT_STATUS.DELIVERED));
+        actionsBox.appendChild(btnDelivered);
 
-            if (shipment.status === SHIPMENT_STATUS.SHIPPING) {
-                const btnFailed = document.createElement("button");
-                btnFailed.type = "button";
-                btnFailed.className = "btn btn-danger btn-sm";
-                btnFailed.textContent = "Giao thất bại";
-                btnFailed.addEventListener("click", () => handleUpdateShipmentStatus(SHIPMENT_STATUS.FAILED));
-                actionsBox.appendChild(btnFailed);
-            } else if (shipment.status === SHIPMENT_STATUS.FAILED) {
-                const btnRetry = document.createElement("button");
-                btnRetry.type = "button";
-                btnRetry.className = "btn btn-secondary btn-sm";
-                btnRetry.textContent = "Giao lại";
-                btnRetry.addEventListener("click", () => handleUpdateShipmentStatus(SHIPMENT_STATUS.SHIPPING));
-                actionsBox.appendChild(btnRetry);
-            }
+        if (shipment.status === SHIPMENT_STATUS.SHIPPING) {
+            const btnFailed = document.createElement("button");
+            btnFailed.type = "button";
+            btnFailed.className = "btn btn-danger btn-sm";
+            btnFailed.textContent = "Giao thất bại";
+            btnFailed.addEventListener("click", () => handleUpdateShipmentStatus(SHIPMENT_STATUS.FAILED));
+            actionsBox.appendChild(btnFailed);
+        } else if (shipment.status === SHIPMENT_STATUS.FAILED) {
+            const btnRetry = document.createElement("button");
+            btnRetry.type = "button";
+            btnRetry.className = "btn btn-secondary btn-sm";
+            btnRetry.textContent = "Giao lại";
+            btnRetry.addEventListener("click", () => handleUpdateShipmentStatus(SHIPMENT_STATUS.SHIPPING));
+            actionsBox.appendChild(btnRetry);
         }
 
         const btnEdit = document.createElement("button");
@@ -753,12 +763,18 @@ async function handleUpdateShipmentStatus(newStatus) {
 function drawOrderItems() {
     const items = order.orderItems ?? [];
     const isPending = order.status === ORDER_STATUS.PENDING;
+    const isPaid = (payment?.status ?? order.paymentStatus) === PAYMENT_STATUS.PAID;
+    const canEditItems = isPending && !isPaid;
 
-    $("orderItemsSub").textContent = isPending
-        ? "Đơn đang chờ xác nhận: có thể thêm, sửa số lượng hoặc xóa sản phẩm (tồn kho và tổng tiền tự cập nhật)."
-        : "Đơn hàng đã khóa danh sách sản phẩm.";
+    if (isPending && isPaid) {
+        $("orderItemsSub").textContent = "Đơn hàng đã thanh toán: danh sách sản phẩm đã được khóa.";
+    } else if (isPending) {
+        $("orderItemsSub").textContent = "Đơn đang chờ xác nhận: có thể thêm, sửa số lượng hoặc xóa sản phẩm (tồn kho và tổng tiền tự cập nhật).";
+    } else {
+        $("orderItemsSub").textContent = "Đơn hàng đã khóa danh sách sản phẩm.";
+    }
 
-    const actions = isPending
+    const actions = canEditItems
         ? [
             { label: "Sửa", onClick: row => openOrderItemForm(row) },
             {

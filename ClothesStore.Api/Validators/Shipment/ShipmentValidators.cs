@@ -34,7 +34,9 @@ namespace ClothesStore.Api.Validators.Shipment
         public UpdateShipmentStatusValidator()
         {
             RuleFor(x => x.Status)
-                .Must(s => ShipmentStatus.All.Contains(s))
+                .Cascade(CascadeMode.Stop)
+                .NotEmpty().WithMessage("Trạng thái vận chuyển là bắt buộc.")
+                .Must(s => !string.IsNullOrWhiteSpace(s) && ShipmentStatus.All.Contains(s.Trim(), StringComparer.OrdinalIgnoreCase))
                 .WithMessage($"Trạng thái vận chuyển phải là một trong: {string.Join(", ", ShipmentStatus.All)}.");
         }
     }

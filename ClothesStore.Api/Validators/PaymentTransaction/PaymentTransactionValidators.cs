@@ -12,8 +12,9 @@ namespace ClothesStore.Api.Validators.PaymentTransaction
         {
             RuleFor(x => x.OrderId).GreaterThan(0).WithMessage("Mã đơn hàng không hợp lệ.");
             RuleFor(x => x.PaymentMethod)
+                .Cascade(CascadeMode.Stop)
                 .NotEmpty().WithMessage("Phương thức thanh toán là bắt buộc.")
-                .Must(m => PaymentMethods.All.Contains(m.Trim(), StringComparer.OrdinalIgnoreCase))
+                .Must(m => !string.IsNullOrWhiteSpace(m) && PaymentMethods.All.Contains(m.Trim(), StringComparer.OrdinalIgnoreCase))
                 .WithMessage($"Phương thức thanh toán phải là một trong: {string.Join(", ", PaymentMethods.All)}.");
         }
     }
@@ -23,18 +24,23 @@ namespace ClothesStore.Api.Validators.PaymentTransaction
         public UpdatePaymentTransactionRequestValidator()
         {
             RuleFor(x => x.PaymentMethod)
+                .Cascade(CascadeMode.Stop)
                 .NotEmpty().WithMessage("Phương thức thanh toán là bắt buộc.")
-                .Must(m => PaymentMethods.All.Contains(m.Trim(), StringComparer.OrdinalIgnoreCase))
+                .Must(m => !string.IsNullOrWhiteSpace(m) && PaymentMethods.All.Contains(m.Trim(), StringComparer.OrdinalIgnoreCase))
                 .WithMessage($"Phương thức thanh toán phải là một trong: {string.Join(", ", PaymentMethods.All)}.");
         }
     }
 
     public class UpdatePaymentStatusRequestValidator : AbstractValidator<UpdatePaymentStatusRequest>
     {
+        private static readonly string[] AllowedStatuses = { PaymentStatus.Paid, PaymentStatus.Failed, PaymentStatus.Pending };
+
         public UpdatePaymentStatusRequestValidator()
         {
             RuleFor(x => x.Status)
-                .Must(s => s == PaymentStatus.Paid || s == PaymentStatus.Failed || s == PaymentStatus.Pending)
+                .Cascade(CascadeMode.Stop)
+                .NotEmpty().WithMessage("Trạng thái thanh toán là bắt buộc.")
+                .Must(s => !string.IsNullOrWhiteSpace(s) && AllowedStatuses.Contains(s.Trim(), StringComparer.OrdinalIgnoreCase))
                 .WithMessage("Trạng thái thanh toán chỉ được là Paid, Failed hoặc Pending.");
             RuleFor(x => x.TransactionCode).MaximumLength(100);
         }

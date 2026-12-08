@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using ClothesStore.Api.Common; // [THÊM] dùng RoleGroups
 using ClothesStore.Api.DTOs.Order;
 using ClothesStore.Api.Interface.Services;
@@ -28,24 +29,25 @@ public class OrderController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<OrderDetailDTO>> GetById(int id)
     {
-        var order = await _service.GetByIdAsync(id);
+        var order = await _service.GetByIdAsync(id, GetCurrentUserId(), IsStaff());
         return order is null ? NotFound() : Ok(order);
     }
 
     // [THÊM] Lịch sử đơn hàng của 1 khách
     [HttpGet("customer/{customerId:int}")]
     public async Task<ActionResult<IEnumerable<OrderDetailDTO>>> GetByCustomer(int customerId)
-        => Ok(await _service.GetByCustomerIdAsync(customerId));
+        => Ok(await _service.GetByCustomerIdAsync(customerId, GetCurrentUserId(), IsStaff()));
 
     // [THÊM] Đặt hàng từ giỏ hàng (luồng chính): tạo đơn, trừ kho, tạo thanh toán, làm trống giỏ
     [HttpPost("checkout")]
     public async Task<ActionResult<OrderDetailDTO>> Checkout(CheckoutRequest request)
     {
-        var order = await _service.CheckoutAsync(request);
+        var order = await _service.CheckoutAsync(request, GetCurrentUserId(), IsStaff());
         return CreatedAtAction(nameof(GetById), new { id = order.Id }, order);
     }
 
-    // [THÊM comment] Tạo đơn trực tiếp với danh sách sản phẩm (nhân viên tạo đơn tại quầy / test)
+    // [THÊM comment] Tạo đơn trực tiếp với danh sách sản phẩm (chỉ Admin/Employee tạo đơn tại quầy / test)
+    [Authorize(Roles = RoleGroups.Staff)]
     [HttpPost]
     public async Task<ActionResult<OrderDetailDTO>> Create(CreateOrderRequest request)
     {
@@ -60,7 +62,7 @@ public class OrderController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateOrderRequest request)
     {
-        var (success, error) = await _service.UpdateAsync(id, request);
+        var (success, error) = await _service.UpdateAsync(id, request, GetCurrentUserId(), IsStaff());
         if (!success)
             return error == "Không tìm thấy đơn hàng."
                 ? NotFound(new { message = error })
@@ -78,7 +80,7 @@ public class OrderController : ControllerBase
     // [THÊM] Hủy đơn: hoàn kho, hủy / hoàn tiền thanh toán
     [HttpPatch("{id:int}/cancel")]
     public async Task<ActionResult<OrderDetailDTO>> Cancel(int id)
-        => Ok(await _service.CancelAsync(id));
+        => Ok(await _service.CancelAsync(id, GetCurrentUserId(), IsStaff()));
 
     // [THÊM] Khách nhận hàng tại cửa hàng (Click & Collect) -> Completed (chỉ Admin/Employee)
     // (đơn giao qua vận chuyển thì hoàn tất bằng PATCH /api/Shipment/{id}/status = Delivered)
@@ -95,4 +97,10 @@ public class OrderController : ControllerBase
         var deleted = await _service.DeleteAsync(id);
         return deleted ? NoContent() : NotFound();
     }
+
+    private string GetCurrentUserId()
+        => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+
+    private bool IsStaff()
+        => User.IsInRole(AppRole.Admin.ToString()) || User.IsInRole(AppRole.Employee.ToString());
 }

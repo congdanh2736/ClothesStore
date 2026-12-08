@@ -33,14 +33,11 @@ public class PromotionService : IPromotionService
 
     public async Task<(bool Success, string? Error, PromotionDto? Data)> CreateAsync(CreatePromotionRequest request)
     {
-        if (!HasValidDateRange(request.StartDate, request.EndDate))
-            return (false, "Ngày kết thúc phải sau ngày bắt đầu.", null);
+        var (valid, validationError, code) = ValidateAndNormalize(request.Code, request.DiscountValue, request.StartDate, request.EndDate);
+        if (!valid)
+            return (false, validationError, null);
 
-        var code = request.Code.Trim();
-        if (string.IsNullOrWhiteSpace(code))
-            return (false, "Mã khuyến mãi là bắt buộc.", null);
-
-        if (await _context.Promotions.AnyAsync(promotion => promotion.Code == code))
+        if (await _context.Promotions.AnyAsync(promotion => promotion.Code.ToUpper() == code))
             return (false, "Mã khuyến mãi đã tồn tại.", null);
 
         var promotion = _mapper.Map<Promotion>(request);
@@ -51,18 +48,22 @@ public class PromotionService : IPromotionService
 
     public async Task<(bool Success, string? Error)> UpdateAsync(int id, UpdatePromotionRequest request)
     {
-        if (!HasValidDateRange(request.StartDate, request.EndDate))
-            return (false, "Ngày kết thúc phải sau ngày bắt đầu.");
+        var (valid, validationError, code) = ValidateAndNormalize(request.Code, request.DiscountValue, request.StartDate, request.EndDate);
+        if (!valid)
+            return (false, validationError);
 
-        var promotion = await _repository.GetByIdAsync(id);
+        var promotion = await _repository.GetByIdWithDetailsAsync(id);
         if (promotion is null)
             return (false, "Không tìm thấy khuyến mãi.");
 
-        var code = request.Code.Trim();
-        if (string.IsNullOrWhiteSpace(code))
-            return (false, "Mã khuyến mãi là bắt buộc.");
+        if (promotion.Orders.Any()
+            && (!string.Equals(promotion.Code, code, StringComparison.OrdinalIgnoreCase)
+                || promotion.DiscountValue != request.DiscountValue))
+        {
+            return (false, "Mã khuyến mãi đã được dùng cho đơn hàng, không thể đổi mã hoặc mức giảm giá. Bạn chỉ có thể cập nhật thời gian hiệu lực.");
+        }
 
-        if (await _context.Promotions.AnyAsync(item => item.Id != id && item.Code == code))
+        if (await _context.Promotions.AnyAsync(item => item.Id != id && item.Code.ToUpper() == code))
             return (false, "Mã khuyến mãi đã tồn tại.");
 
         _mapper.Map(request, promotion);
@@ -86,6 +87,25 @@ public class PromotionService : IPromotionService
         return true;
     }
 
-    private static bool HasValidDateRange(DateTime startDate, DateTime endDate)
-        => endDate > startDate;
+    private static (bool Valid, string? Error, string Code) ValidateAndNormalize(
+        string? rawCode, decimal discountValue, DateTime startDate, DateTime endDate)
+    {
+        if (discountValue <= 0)
+            return (false, "Giá trị giảm phải lớn hơn 0.", string.Empty);
+
+        if (endDate <= startDate)
+            return (false, "Ngày kết thúc phải sau ngày bắt đầu.", string.Empty);
+
+        var code = (rawCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(code))
+            return (false, "Mã khuyến mãi là bắt buộc.", string.Empty);
+
+        if (code.Length > 50)
+            return (false, "Mã khuyến mãi không quá 50 ký tự.", string.Empty);
+
+        if (code.Any(char.IsWhiteSpace))
+            return (false, "Mã khuyến mãi không được chứa khoảng trắng.", string.Empty);
+
+        return (true, null, code);
+    }
 }
