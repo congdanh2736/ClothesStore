@@ -185,12 +185,12 @@ function openForm(row = null) {
         ],
         submitText: isEdit ? "Lưu thay đổi" : "Thêm khuyến mãi",
         onSubmit: async data => {
-            // Đổi ngày kết thúc về cuối ngày (23:59:59) để mã dùng được trọn ngày kết thúc
+            // Đổi ngày bắt đầu/kết thúc theo giờ địa phương sang UTC để khớp DateTime.UtcNow ở backend
             const payload = {
                 code: data.code,
                 discountValue: data.discountValue,
-                startDate: `${data.startDate}T00:00:00`,
-                endDate: `${data.endDate}T23:59:59`
+                startDate: new Date(`${data.startDate}T00:00:00`).toISOString(),
+                endDate: new Date(`${data.endDate}T23:59:59`).toISOString()
             };
 
             if (isEdit) {

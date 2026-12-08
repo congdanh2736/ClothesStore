@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using ClothesStore.Api.Common; // [THÊM] dùng RoleGroups
 using ClothesStore.Api.DTOs.PaymentTransaction;
 using ClothesStore.Api.Interface.Services;
@@ -28,7 +29,7 @@ public class PaymentTransactionController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<PaymentTransactionDto>> GetById(int id)
     {
-        var transaction = await _service.GetByIdAsync(id);
+        var transaction = await _service.GetByIdAsync(id, GetCurrentUserId(), IsStaff());
         return transaction is null ? NotFound() : Ok(transaction);
     }
 
@@ -50,7 +51,7 @@ public class PaymentTransactionController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdatePaymentTransactionRequest request)
     {
-        var (success, error) = await _service.UpdateAsync(id, request);
+        var (success, error) = await _service.UpdateAsync(id, request, GetCurrentUserId(), IsStaff());
         if (!success)
             return error == "Không tìm thấy giao dịch thanh toán."
                 ? NotFound(new { message = error })
@@ -81,4 +82,10 @@ public class PaymentTransactionController : ControllerBase
         var deleted = await _service.DeleteAsync(id);
         return deleted ? NoContent() : NotFound();
     }
+
+    private string GetCurrentUserId()
+        => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+
+    private bool IsStaff()
+        => User.IsInRole(AppRole.Admin.ToString()) || User.IsInRole(AppRole.Employee.ToString());
 }

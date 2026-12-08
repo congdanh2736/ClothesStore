@@ -33,13 +33,28 @@ public class OrderItemService : IOrderItemService
     public async Task<IEnumerable<OrderItemDTO>> GetAllAsync()
         => _mapper.Map<IEnumerable<OrderItemDTO>>(await _repository.GetAllAsync());
 
-    public async Task<OrderItemDTO?> GetByIdAsync(int id)
+    public Task<OrderItemDTO?> GetByIdAsync(int id)
+        => GetByIdAsync(id, "", isStaff: true);
+
+    public async Task<OrderItemDTO?> GetByIdAsync(int id, string userId, bool isStaff)
     {
         var item = await _repository.GetByIdWithDetailsAsync(id);
-        return item is null ? null : _mapper.Map<OrderItemDTO>(item);
+        if (item is null) return null;
+
+        if (!isStaff)
+        {
+            var customer = await GetCustomerByUserIdOrThrowAsync(userId);
+            if (item.Order is null || item.Order.CustomerId != customer.Id)
+                throw new ForbiddenException("Bạn không có quyền xem chi tiết đơn hàng này.");
+        }
+
+        return _mapper.Map<OrderItemDTO>(item);
     }
 
-    public async Task<(bool Success, string? Error, OrderItemDTO? Data)> CreateAsync(CreateOrderItemRequest request)
+    public Task<(bool Success, string? Error, OrderItemDTO? Data)> CreateAsync(CreateOrderItemRequest request)
+        => CreateAsync(request, "", isStaff: true);
+
+    public async Task<(bool Success, string? Error, OrderItemDTO? Data)> CreateAsync(CreateOrderItemRequest request, string userId, bool isStaff)
     {
         if (request.Quantity <= 0)
             return (false, "Số lượng phải lớn hơn 0.", null);
@@ -48,9 +63,20 @@ public class OrderItemService : IOrderItemService
         var order = await LoadOrderAsync(request.OrderId);
         if (order is null)
             return (false, "Không tìm thấy đơn hàng.", null);
+
+        if (!isStaff)
+        {
+            var customer = await GetCustomerByUserIdOrThrowAsync(userId);
+            if (order.CustomerId != customer.Id)
+                throw new ForbiddenException("Bạn không có quyền sửa sản phẩm của đơn hàng này.");
+        }
+
         // [THÊM] Chỉ thêm sản phẩm vào đơn còn Pending
         if (order.Status != OrderStatus.Pending)
             return (false, "Chỉ được thêm sản phẩm khi đơn hàng đang chờ xác nhận (Pending).", null);
+
+        if (order.PaymentTransaction?.Status == PaymentStatus.Paid)
+            return (false, "Đơn hàng đã thanh toán, không thể thay đổi sản phẩm.", null);
 
         var variant = await _context.ProductVariants.FindAsync(request.VariantId);
         if (variant is null)
@@ -97,7 +123,10 @@ public class OrderItemService : IOrderItemService
         }
     }
 
-    public async Task<(bool Success, string? Error)> UpdateAsync(int id, UpdateOrderItemRequest request)
+    public Task<(bool Success, string? Error)> UpdateAsync(int id, UpdateOrderItemRequest request)
+        => UpdateAsync(id, request, "", isStaff: true);
+
+    public async Task<(bool Success, string? Error)> UpdateAsync(int id, UpdateOrderItemRequest request, string userId, bool isStaff)
     {
         if (request.Quantity <= 0)
             return (false, "Số lượng phải lớn hơn 0.");
@@ -108,8 +137,21 @@ public class OrderItemService : IOrderItemService
 
         // [THÊM] Chỉ sửa dòng của đơn còn Pending
         var order = await LoadOrderAsync(item.OrderId);
-        if (order is null || order.Status != OrderStatus.Pending)
+        if (order is null)
+            return (false, "Không tìm thấy đơn hàng.");
+
+        if (!isStaff)
+        {
+            var customer = await GetCustomerByUserIdOrThrowAsync(userId);
+            if (order.CustomerId != customer.Id)
+                throw new ForbiddenException("Bạn không có quyền sửa sản phẩm của đơn hàng này.");
+        }
+
+        if (order.Status != OrderStatus.Pending)
             return (false, "Chỉ được sửa sản phẩm khi đơn hàng đang chờ xác nhận (Pending).");
+
+        if (order.PaymentTransaction?.Status == PaymentStatus.Paid)
+            return (false, "Đơn hàng đã thanh toán, không thể thay đổi sản phẩm.");
 
         var variant = await _context.ProductVariants.FindAsync(request.VariantId);
         if (variant is null)
@@ -150,7 +192,10 @@ public class OrderItemService : IOrderItemService
         return (true, null);
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public Task<bool> DeleteAsync(int id)
+        => DeleteAsync(id, "", isStaff: true);
+
+    public async Task<bool> DeleteAsync(int id, string userId, bool isStaff)
     {
         var item = await _repository.GetByIdAsync(id);
         if (item is null)
@@ -158,8 +203,20 @@ public class OrderItemService : IOrderItemService
 
         // [THÊM] Chỉ xóa dòng của đơn còn Pending, và đơn phải còn ít nhất 1 sản phẩm
         var order = await LoadOrderAsync(item.OrderId);
-        if (order is null || order.Status != OrderStatus.Pending)
+        if (order is null)
+            return false;
+
+        if (!isStaff)
+        {
+            var customer = await GetCustomerByUserIdOrThrowAsync(userId);
+            if (order.CustomerId != customer.Id)
+                throw new ForbiddenException("Bạn không có quyền xóa sản phẩm của đơn hàng này.");
+        }
+
+        if (order.Status != OrderStatus.Pending)
             throw new BusinessException("Chỉ được xóa sản phẩm khi đơn hàng đang chờ xác nhận (Pending).");
+        if (order.PaymentTransaction?.Status == PaymentStatus.Paid)
+            throw new BusinessException("Đơn hàng đã thanh toán, không thể xóa sản phẩm.");
         if (order.OrderItems.Count <= 1)
             throw new BusinessException("Đơn hàng phải còn ít nhất một sản phẩm. Hãy hủy đơn nếu không mua nữa.");
 
@@ -179,11 +236,23 @@ public class OrderItemService : IOrderItemService
         return true;
     }
 
-    // [THÊM] Load đơn kèm OrderItems + Promotion để tính tiền
+    private async Task<Customer> GetCustomerByUserIdOrThrowAsync(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ForbiddenException("Không tìm thấy thông tin xác thực tài khoản.");
+
+        return await _context.Customers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.ApplicationUserId == userId)
+            ?? throw new ForbiddenException("Tài khoản chưa được liên kết với hồ sơ khách hàng.");
+    }
+
+    // [THÊM] Load đơn kèm OrderItems + Promotion + PaymentTransaction để tính tiền & kiểm tra thanh toán
     // [XÓA] RecalculateOrderTotalAsync cũ (không trừ khuyến mãi) -> thay bằng OrderPricing.Recalculate
     private async Task<Order?> LoadOrderAsync(int orderId)
         => await _context.Orders
             .Include(o => o.OrderItems)
             .Include(o => o.Promotion)
+            .Include(o => o.PaymentTransaction)
             .FirstOrDefaultAsync(o => o.Id == orderId);
 }

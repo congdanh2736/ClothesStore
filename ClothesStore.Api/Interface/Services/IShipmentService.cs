@@ -7,8 +7,8 @@ namespace ClothesStore.Api.Interface.Services
     public interface IShipmentService
     {
         Task<IEnumerable<ShipmentDto>> GetAllAsync();
-        Task<ShipmentDto?> GetByIdAsync(int id);
-        Task<ShipmentDto?> GetByOrderIdAsync(int orderId);
+        Task<ShipmentDto?> GetByIdAsync(int id, string userId = "", bool isStaff = true);
+        Task<ShipmentDto?> GetByOrderIdAsync(int orderId, string userId = "", bool isStaff = true);
 
         // Tạo vận đơn cho đơn đã xác nhận -> đơn chuyển sang Shipping
         Task<ShipmentDto> CreateAsync(CreateShipmentDto dto);

@@ -1,5 +1,6 @@
 // [THÊM MỚI] File mới - toàn bộ nội dung file này là phần thêm.
 // Mục đích: API vận chuyển /api/Shipment (bảng Shipment - trước đây chưa có)
+using System.Security.Claims;
 using ClothesStore.Api.Common;
 using ClothesStore.Api.DTOs.Shipment;
 using ClothesStore.Api.Interface.Services;
@@ -25,7 +26,7 @@ namespace ClothesStore.Api.Controllers
         [HttpGet("{id:int}")]
         public async Task<ActionResult<ShipmentDto>> GetById(int id)
         {
-            var shipment = await _service.GetByIdAsync(id);
+            var shipment = await _service.GetByIdAsync(id, GetCurrentUserId(), IsStaff());
             return shipment is null ? NotFound() : Ok(shipment);
         }
 
@@ -33,7 +34,7 @@ namespace ClothesStore.Api.Controllers
         [HttpGet("order/{orderId:int}")]
         public async Task<ActionResult<ShipmentDto>> GetByOrder(int orderId)
         {
-            var shipment = await _service.GetByOrderIdAsync(orderId);
+            var shipment = await _service.GetByOrderIdAsync(orderId, GetCurrentUserId(), IsStaff());
             return shipment is null ? NotFound(new { message = "Đơn hàng chưa có vận đơn." }) : Ok(shipment);
         }
 
@@ -56,5 +57,11 @@ namespace ClothesStore.Api.Controllers
         [HttpPatch("{id:int}/status")]
         public async Task<ActionResult<ShipmentDto>> UpdateStatus(int id, UpdateShipmentStatusDto dto)
             => Ok(await _service.UpdateStatusAsync(id, dto));
+
+        private string GetCurrentUserId()
+            => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+
+        private bool IsStaff()
+            => User.IsInRole(AppRole.Admin.ToString()) || User.IsInRole(AppRole.Employee.ToString());
     }
 }

@@ -112,7 +112,7 @@ const table = createDataTable({
         },
         {
             label: "Sửa",
-            visible: row => row.status !== SHIPMENT_STATUS.DELIVERED,
+            visible: row => row.status !== SHIPMENT_STATUS.DELIVERED && row.orderStatus === ORDER_STATUS.SHIPPING,
             onClick: row => openEditForm(row)
         }
     ]
