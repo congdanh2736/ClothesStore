@@ -24,6 +24,11 @@ namespace ClothesStore.Api.Middleware
             {
                 await _next(context);
             }
+            catch (StockAvailabilityException ex)
+            {
+                _logger.LogWarning("Không đủ tồn kho cho {ItemCount} sản phẩm", ex.UnavailableItems.Count);
+                await WriteStockErrorAsync(context, ex);
+            }
             // Lỗi nghiệp vụ (hết hàng, sai trạng thái, ...) -> trả về 400/404 kèm message rõ ràng
             catch (BusinessException ex)
             {
@@ -54,6 +59,27 @@ namespace ClothesStore.Api.Middleware
             context.Response.StatusCode = statusCode;
 
             var result = JsonSerializer.Serialize(new { message });
+            await context.Response.WriteAsync(result);
+        }
+
+        private static async Task WriteStockErrorAsync(HttpContext context, StockAvailabilityException exception)
+        {
+            if (context.Response.HasStarted) return;
+
+            context.Response.ContentType = "application/json";
+            context.Response.StatusCode = exception.StatusCode;
+            var result = JsonSerializer.Serialize(new
+            {
+                message = exception.Message,
+                unavailableItems = exception.UnavailableItems.Select(item => new
+                {
+                    productName = item.ProductName,
+                    color = item.Color,
+                    size = item.Size,
+                    availableQuantity = item.AvailableQuantity,
+                    requestedQuantity = item.RequestedQuantity
+                })
+            });
             await context.Response.WriteAsync(result);
         }
     }
