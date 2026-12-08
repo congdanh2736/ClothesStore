@@ -105,30 +105,10 @@ namespace ClothesStore.Api.Services
             if (!isPasswordValid)
                 return (false, "Email hoặc mật khẩu không đúng.", null);
 
+            // Tạo token JWT cho người dùng
+            var token = await _jwtService.GenerateTokenAsync(user);
             // Lấy danh sách vai trò của người dùng
             var roles = await _userManager.GetRolesAsync(user);
-
-            var isStaff = roles.Contains(nameof(AppRole.Admin)) || roles.Contains(nameof(AppRole.Employee));
-            var isCustomer = roles.Contains(nameof(AppRole.Customer));
-            var portal = dto.Portal?.Trim().ToLowerInvariant();
-
-            // Không cấp token nếu tài khoản đăng nhập sai khu vực.
-            // Kiểm tra này nằm ở server, nên không thể vượt qua bằng cách sửa JS/URL.
-            if (portal == "user" && (!isCustomer || isStaff))
-            {
-                // Không tiết lộ email này thuộc tài khoản quản trị hay role nào.
-                return (false, "Email hoặc mật khẩu không đúng.", null);
-            }
-
-            if (portal == "admin" && (!isStaff || isCustomer))
-            {
-                return (false,
-                    "Tài khoản người dùng không được phép đăng nhập tại trang quản trị.",
-                    null);
-            }
-
-            // Chỉ tạo token sau khi đã xác thực đúng khu vực đăng nhập.
-            var token = await _jwtService.GenerateTokenAsync(user);
 
             // [THÊM] Trả kèm Id hồ sơ khách hàng / nhân viên để client gọi API giỏ hàng, đơn hàng...
             //        (trước đây login chỉ trả token, client không biết CustomerId của mình)

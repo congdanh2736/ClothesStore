@@ -4,11 +4,7 @@
  */
 import { initShop, toast, errMsg, ICONS, $ } from "../shell.js";
 import { shopApi, USE_MOCK, DEMO_ACCOUNT } from "../shopApi.js";
-import { clearLogin, isStaff, redirectIfLoggedIn, redirectAfterLogin } from "../../../assets/js/core/auth.js";
-
-// Không giữ session Admin/Employee khi người dùng mở trang đăng nhập User.
-// Sau đó người dùng có thể nhập lại tài khoản; server vẫn là nơi quyết định role.
-if (isStaff()) clearLogin();
+import { redirectIfLoggedIn, redirectAfterLogin } from "../../../assets/js/core/auth.js";
 
 if (!redirectIfLoggedIn()) {
     await initShop({});
@@ -35,9 +31,7 @@ if (!redirectIfLoggedIn()) {
         const btn = /** @type {HTMLButtonElement} */ ($("btnLogin"));
         btn.disabled = true; btn.textContent = "Đang đăng nhập...";
         try {
-            // Mỗi khu vực có một session riêng về mặt luồng đăng nhập.
-            clearLogin();
-            const result = await shopApi.auth.login({ email: email.value.trim(), password: password.value, portal: "user" });
+            const result = await shopApi.auth.login({ email: email.value.trim(), password: password.value });
             if (!result.customerId && !(result.roles ?? []).some((/** @type {string} */ r) => r !== "Customer"))
                 toast("Tài khoản chưa gắn với hồ sơ khách hàng.", "warning");
             toast(`Xin chào ${result.fullName ?? ""}!`, "success");

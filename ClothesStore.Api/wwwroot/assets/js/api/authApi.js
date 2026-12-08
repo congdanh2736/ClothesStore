@@ -50,7 +50,7 @@ export const authApi = {
      * Lưu ý: hàm này CHỈ gọi API. Muốn cất thông tin đăng nhập thì gọi tiếp
      * saveLogin(result) trong core/auth.js (trang login làm việc này).
      */
-    login: (email, password, portal) => post(`${BASE}/login`, { email, password, portal }),
+    login: (email, password) => post(`${BASE}/login`, { email, password }),
 
     /**
      * Đăng ký tài khoản khách hàng mới (dùng cho trang shop/register.html).

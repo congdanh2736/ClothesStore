@@ -5,9 +5,5 @@
     {
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
-
-        // Khu vực đăng nhập do client yêu cầu: "admin" hoặc "user".
-        // Việc kiểm tra thật sự được thực hiện ở server sau khi xác định role.
-        public string Portal { get; set; } = string.Empty;
     }
 }
