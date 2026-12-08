@@ -60,7 +60,6 @@ if (await initAccount("returns")) {
                         <div class="panel-body stack">
                             <div class="row wrap" id="reasonChips">${REASONS.map(r => `<button type="button" class="chip" data-reason="${r}">${r}</button>`).join("")}</div>
                             <textarea class="textarea" id="reason" required maxlength="500" placeholder="Mô tả chi tiết để cửa hàng duyệt nhanh hơn"></textarea>
-                            <span class="hint">Backend chỉ hỗ trợ trả hàng - hoàn tiền. Muốn đổi size, bạn trả hàng rồi đặt đơn mới.</span>
                         </div>
                     </section>
                 </form>
