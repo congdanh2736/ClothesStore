@@ -576,7 +576,147 @@ body.modal-open { overflow: hidden; }
 .info-list dd { margin: 0; font-weight: 500; }
 
 /* ============================================================================
- *  13. HIỆU ỨNG CHUYỂN ĐỘNG (@keyframes = kịch bản chuyển động)
+ *  13. COMBOBOX TÌM KIẾM & CHỌN NHIỀU SẢN PHẨM TRONG ĐƠN HÀNG
+ * ========================================================================== */
+
+.combo {
+    position: relative;
+}
+
+.combo-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.combo-input-wrap .input {
+    padding-right: 34px;
+}
+
+.combo-clear {
+    position: absolute;
+    right: 6px;
+    border: none;
+    background: transparent;
+    color: var(--color-text-muted);
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    line-height: 1;
+}
+.combo-clear:hover { background: var(--color-secondary-soft); color: var(--color-text); }
+.combo-clear[hidden] { display: none; }
+
+.combo-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    max-height: 220px;
+    overflow-y: auto;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+}
+.combo-menu[hidden] { display: none; }
+
+.combo-option {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    border-bottom: 1px solid var(--color-border);
+}
+.combo-option:last-child { border-bottom: none; }
+.combo-option:hover,
+.combo-option.is-active { background: var(--color-primary-soft); }
+.combo-option.is-selected { font-weight: 600; color: var(--color-primary); }
+
+.combo-option-sub {
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.combo-empty {
+    padding: 10px 12px;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    text-align: center;
+}
+
+.order-items-picker {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+    background: var(--color-surface-hover);
+}
+
+.order-item-adder {
+    display: grid;
+    grid-template-columns: 1fr 90px auto;
+    gap: var(--space-2);
+    align-items: start;
+}
+
+.order-items-list {
+    margin-top: var(--space-3);
+    max-height: 240px;
+    overflow-y: auto;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.order-items-list .table th,
+.order-items-list .table td {
+    padding: 8px 10px;
+}
+
+.order-items-qty {
+    width: 72px;
+    height: 32px;
+    text-align: right;
+}
+
+.order-summary-box {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: var(--font-size-sm);
+}
+
+.order-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.order-summary-total {
+    padding-top: 6px;
+    border-top: 1px solid var(--color-border);
+    font-weight: 700;
+    font-size: var(--font-size);
+}
+
+/* ============================================================================
+ *  14. HIỆU ỨNG CHUYỂN ĐỘNG (@keyframes = kịch bản chuyển động)
  * ========================================================================== */
 
 @keyframes fade-in   { from { opacity: 0; } to { opacity: 1; } }
@@ -585,12 +725,13 @@ body.modal-open { overflow: hidden; }
 @keyframes spin      { to { transform: rotate(360deg); } }
 
 /* ============================================================================
- *  14. MÀN HÌNH NHỎ (điện thoại) - "@media" = chỉ áp dụng khi màn hình hẹp hơn 640px
+ *  15. MÀN HÌNH NHỎ (điện thoại) - "@media" = chỉ áp dụng khi màn hình hẹp hơn 640px
  * ========================================================================== */
 
 @media (max-width: 640px) {
     .form-grid { grid-template-columns: 1fr; }    /* form 2 cột -> 1 cột */
     .form-grid .span-2 { grid-column: auto; }
+    .order-item-adder { grid-template-columns: 1fr; }
     .info-list { grid-template-columns: 1fr; }
     .search-input { max-width: none; }
     .toast { width: 100%; }
