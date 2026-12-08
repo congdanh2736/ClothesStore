@@ -161,6 +161,7 @@ const loyaltyTable = createDataTable({
     pageSize: 5,
     sortBy: (a, b) => new Date(b.txnDate).getTime() - new Date(a.txnDate).getTime(), // mới nhất lên đầu
     emptyText: "Chưa có giao dịch điểm nào.",
+    searchFields: ["reason", "pointsChange"], // [THÊM] dùng cho ô tìm kiếm
     columns: [
         { key: "txnDate", title: "Thời gian", width: "170px", render: row => formatDateTime(row.txnDate) },
         { key: "pointsChange", title: "Điểm", align: "right", width: "110px", render: row => pointsCell(row.pointsChange) },
@@ -251,6 +252,7 @@ const orderTable = createDataTable({
     container: $("orderTable"),
     paginationContainer: $("orderPagination"),
     pageSize: 5,
+    searchFields: ["id", "status", "paymentStatus"], // [THÊM] dùng cho ô tìm kiếm
     sortBy: (a, b) => b.id - a.id,
     emptyText: "Khách chưa có đơn hàng nào.",
     columns: [
@@ -294,6 +296,9 @@ if (await initAdminLayout({ title: "Chi tiết khách hàng", activeMenu: "/admi
             $("btnEditCustomer").addEventListener("click", () =>
                 openCustomerForm({ customer, tiers, onSaved: loadCustomer }));
             $("btnAddAddress").addEventListener("click", () => openAddressForm());
+            // [THÊM] Ô tìm kiếm cho bảng đơn hàng và bảng lịch sử điểm
+            $("orderSearch").addEventListener("input", e => orderTable.search(/** @type {HTMLInputElement} */ (e.target).value));
+            $("loyaltySearch").addEventListener("input", e => loyaltyTable.search(/** @type {HTMLInputElement} */ (e.target).value));
             $("btnAddPoints").addEventListener("click", () => openPointsForm());
 
             // Các phần còn lại tải cùng lúc. Phần nào lỗi thì chỉ báo lỗi phần đó.

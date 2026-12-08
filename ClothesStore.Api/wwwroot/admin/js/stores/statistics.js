@@ -21,6 +21,7 @@ const dailyTable = createDataTable({
 });
 const itemTable = createDataTable({
     container: document.getElementById("itemTable"), paginationContainer: document.getElementById("itemPagination"),
+    searchFields: ["variantId", "storeId"], // [THÊM] dùng cho ô tìm kiếm
     columns: [
         { key: "storeId", title: "Mã cửa hàng" }, { key: "variantId", title: "Mã biến thể" },
         { key: "statDate", title: "Ngày", render: row => formatDate(row.statDate) },
@@ -67,6 +68,9 @@ if (await initAdminLayout({ title: "Thống kê cửa hàng" })) {
         storeFilter.innerHTML = '<option value="">Tất cả cửa hàng</option>' + stores.map(store => `<option value="${Number(store.id)}">${escapeHtml(store.name || `Cửa hàng #${store.id}`)}</option>`).join("");
     } catch (err) { toast.error(err.message); }
     document.getElementById("btnFilter").addEventListener("click", renderFiltered);
+    // [THÊM] Ô tìm kiếm của bảng thống kê sản phẩm
+    const itemSearch = document.getElementById("itemSearch");
+    itemSearch.addEventListener("input", () => itemTable.search(itemSearch.value));
     document.getElementById("btnReload").addEventListener("click", loadStatistics);
     await loadStatistics();
 }

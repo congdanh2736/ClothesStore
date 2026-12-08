@@ -57,6 +57,9 @@ if (await initAdminLayout({ title: "Tồn kho cửa hàng" })) {
         storeFilter.innerHTML = '<option value="">Chọn cửa hàng</option>' + stores.map(store => `<option value="${Number(store.id)}">${escapeHtml(store.name || `Cửa hàng #${store.id}`)}</option>`).join("");
     } catch (err) { toast.error(err.message); }
     storeFilter.addEventListener("change", loadStock);
+    // [THÊM] Ô tìm kiếm: lọc theo tên sản phẩm, màu, size, mã biến thể (searchFields ở trên)
+    const searchInput = document.getElementById("searchInput");
+    searchInput.addEventListener("input", () => table.search(searchInput.value));
     document.getElementById("btnReload").addEventListener("click", loadStock);
     document.getElementById("btnAdjust").addEventListener("click", openAdjustment);
 }
