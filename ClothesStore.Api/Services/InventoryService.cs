@@ -31,13 +31,22 @@ namespace ClothesStore.Api.Services
                 if (!await _stockRepository.StoreExistsAsync(storeId.Value))
                     throw new NotFoundException("Cửa hàng không tồn tại.");
 
-                foreach (var (variantId, quantity) in required)
-                {
-                    var available = stocks.FirstOrDefault(s => s.StoreId == storeId.Value && s.VariantId == variantId)?.Quantity ?? 0;
-                    if (available < quantity)
-                        throw new BusinessException(
-                            $"Biến thể #{variantId} không đủ hàng tại cửa hàng đã chọn (còn {available}, cần {quantity}).");
-                }
+                var unavailable = required
+                    .Select(line =>
+                    {
+                        var available = stocks.FirstOrDefault(s => s.StoreId == storeId.Value && s.VariantId == line.Key)?.Quantity ?? 0;
+                        return available < line.Value
+                            ? CreateUnavailableItem(stocks, line.Key, available, line.Value)
+                            : null;
+                    })
+                    .Where(item => item is not null)
+                    .Select(item => item!)
+                    .ToList();
+
+                if (unavailable.Count > 0)
+                    throw new StockAvailabilityException(
+                        "Cửa hàng đã chọn không đủ hàng cho các sản phẩm sau.", unavailable);
+
                 return storeId.Value;
             }
 
@@ -50,20 +59,58 @@ namespace ClothesStore.Api.Services
                 .FirstOrDefault();
 
             if (candidate is null)
-                throw new BusinessException("Không có cửa hàng nào còn đủ hàng cho toàn bộ sản phẩm trong đơn.");
+            {
+                var availability = required
+                    .Select(line =>
+                    {
+                        var available = stocks
+                            .Where(s => s.VariantId == line.Key)
+                            .Select(s => s.Quantity)
+                            .DefaultIfEmpty(0)
+                            .Max();
+                        return (line.Key, line.Value, Available: Math.Max(0, available));
+                    })
+                    .ToList();
+                var unavailable = availability
+                    .Where(item => item.Available < item.Value)
+                    .Select(item => CreateUnavailableItem(stocks, item.Key, item.Available, item.Value))
+                    .ToList();
+
+                if (unavailable.Count > 0)
+                    throw new StockAvailabilityException(
+                        "Không cửa hàng nào có đủ số lượng cho các sản phẩm sau.", unavailable);
+
+                var messageItems = availability
+                    .Select(item => CreateUnavailableItem(stocks, item.Key, item.Available, item.Value));
+                throw new StockAvailabilityException(
+                    "Không có một cửa hàng nào đủ hàng để đáp ứng toàn bộ giỏ hàng. Tình trạng từng sản phẩm:",
+                    messageItems);
+            }
 
             return candidate.Value;
         }
 
         public async Task DecreaseStockAsync(int storeId, IEnumerable<StockLine> lines)
         {
-            foreach (var (variantId, quantity) in Merge(lines))
-            {
-                var stock = await _stockRepository.GetByStoreAndVariantAsync(storeId, variantId);
-                if (stock is null || stock.Quantity < quantity)
-                    throw new BusinessException(
-                        $"Biến thể #{variantId} không đủ hàng tại cửa hàng (còn {stock?.Quantity ?? 0}, cần {quantity}).");
+            var required = Merge(lines);
+            var stocks = (await _stockRepository.GetByVariantIdsAsync(required.Keys))
+                .Where(stock => stock.StoreId == storeId)
+                .ToDictionary(stock => stock.VariantId);
+            var unavailable = required
+                .Where(line => !stocks.TryGetValue(line.Key, out var stock) || stock.Quantity < line.Value)
+                .Select(line => CreateUnavailableItem(
+                    stocks.Values,
+                    line.Key,
+                    stocks.TryGetValue(line.Key, out var stock) ? stock.Quantity : 0,
+                    line.Value))
+                .ToList();
 
+            if (unavailable.Count > 0)
+                throw new StockAvailabilityException("Cửa hàng không còn đủ hàng cho các sản phẩm sau.", unavailable);
+
+            foreach (var (variantId, quantity) in required)
+            {
+                var stock = stocks[variantId];
                 stock.Quantity -= quantity;
                 await _stockRepository.UpdateAsync(stock);
             }
@@ -103,5 +150,20 @@ namespace ClothesStore.Api.Services
                 .Where(l => l.Quantity > 0)
                 .GroupBy(l => l.VariantId)
                 .ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
+
+        private static UnavailableStockItem CreateUnavailableItem(
+            IEnumerable<StoreStock> stocks,
+            int variantId,
+            int availableQuantity,
+            int requestedQuantity)
+        {
+            var variant = stocks.FirstOrDefault(stock => stock.VariantId == variantId)?.ProductVariant;
+            return new UnavailableStockItem(
+                variant?.Product?.Name ?? $"Sản phẩm #{variantId}",
+                variant?.Color,
+                variant?.Size,
+                Math.Max(0, availableQuantity),
+                requestedQuantity);
+        }
     }
 }

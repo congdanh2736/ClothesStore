@@ -16,6 +16,24 @@ namespace ClothesStore.Api.Common
         }
     }
 
+    public sealed record UnavailableStockItem(
+        string ProductName,
+        string? Color,
+        string? Size,
+        int AvailableQuantity,
+        int RequestedQuantity);
+
+    public sealed class StockAvailabilityException : BusinessException
+    {
+        public IReadOnlyList<UnavailableStockItem> UnavailableItems { get; }
+
+        public StockAvailabilityException(string message, IEnumerable<UnavailableStockItem> unavailableItems)
+            : base(message)
+        {
+            UnavailableItems = unavailableItems.ToList();
+        }
+    }
+
     // Ngoại lệ khi không tìm thấy dữ liệu -> HTTP 404
     public class NotFoundException : BusinessException
     {

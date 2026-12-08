@@ -30,6 +30,31 @@ if (await initShop({ active: "cart", needLogin: true })) {
     };
     const physicalStores = stores.filter((/** @type {any} */ s) => !/Kho Online/i.test(s.name ?? ""));
 
+    /** Hiển thị cùng lúc toàn bộ sản phẩm thiếu tồn kho do API trả về. @param {unknown} error */
+    const showStockAvailabilityError = error => {
+        const details = /** @type {any} */ (error)?.data;
+        const unavailableItems = details?.unavailableItems;
+        if (!Array.isArray(unavailableItems) || unavailableItems.length === 0) return false;
+
+        const itemsHtml = unavailableItems.map((/** @type {any} */ item) => {
+            const variantDetails = [item.color, item.size].filter(Boolean).join(" / ");
+            return `<li class="stock-availability-item">
+                <strong>${escapeHtml(item.productName || "Sản phẩm")}</strong>
+                ${variantDetails ? `<span class="text-sm text-muted">${escapeHtml(variantDetails)}</span>` : ""}
+                <span class="text-sm">Khả dụng ${formatNumber(item.availableQuantity)} · Cần ${formatNumber(item.requestedQuantity)}</span>
+            </li>`;
+        }).join("");
+
+        openModal({
+            title: "Sản phẩm không đủ hàng",
+            body: `<p class="text-sm text-muted mb-3">${escapeHtml(details.message || "Vui lòng kiểm tra các mặt hàng sau.")}</p>
+                <ul class="stock-availability-list">${itemsHtml}</ul>`,
+            footer: `<button class="btn btn-primary" data-close>Đã hiểu</button>`,
+            size: "lg"
+        });
+        return true;
+    };
+
     const promoOf = (/** @type {string} */ code) => {
         const p = promotions.find((/** @type {any} */ x) => x.code.toUpperCase() === code.trim().toUpperCase());
         const now = Date.now();
@@ -156,7 +181,7 @@ if (await initShop({ active: "cart", needLogin: true })) {
             await refreshCounts();
             location.href = `/shop/order-success.html?id=${order.id}`;
         } catch (err) {
-            toast(errMsg(err), "error");
+            if (!showStockAvailabilityError(err)) toast(errMsg(err), "error");
             btn.disabled = false; btn.innerHTML = `${ICONS.check} Đặt hàng`;
         }
     });
