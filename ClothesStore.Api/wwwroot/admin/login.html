@@ -103,14 +103,10 @@
             setLoading(button, true, "Đang đăng nhập...");
 
             try {
-                // Không dùng lại session của User khi chuyển sang khu vực Admin.
-                clearLogin();
-
                 // 3. Gọi API
                 const result = await authApi.login(
                     emailInput.value.trim(),
-                    passwordInput.value,
-                    "admin"
+                    passwordInput.value
                 );
 
                 // 4. Kiểm tra vai trò TRƯỚC khi cho vào

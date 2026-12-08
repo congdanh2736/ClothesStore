@@ -172,7 +172,7 @@ export const shopApi = {
     /* ---------------- Đăng nhập / đăng ký ---------------- */
     auth: {
         /** POST /api/Auth/login  -> { token, email, roles, customerId, fullName } (đã lưu sẵn vào trình duyệt) */
-        async login(/** @type {{email:string,password:string,portal?:string}} */ data) {
+        async login(/** @type {{email:string,password:string}} */ data) {
             let result;
             if (USE_MOCK) {
                 await loadMock();

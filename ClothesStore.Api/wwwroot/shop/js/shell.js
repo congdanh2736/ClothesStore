@@ -18,7 +18,7 @@
  */
 
 import { shopApi, USE_MOCK } from "./shopApi.js";
-import { isLoggedIn, getUser, logout, requireCustomer, requireShopArea } from "../../assets/js/core/auth.js";
+import { isLoggedIn, getUser, logout, requireCustomer } from "../../assets/js/core/auth.js";
 import { escapeHtml, formatMoney, toDate } from "../../assets/js/core/utils.js";
 import { mountChatbot } from "./chatbot.js"; // [THÊM] khung chat AI tư vấn ở góc phải mọi trang
 
@@ -371,8 +371,6 @@ export async function refreshCounts() {
  * @param {{ active?: string, needLogin?: boolean }} [options]
  */
 export async function initShop({ active = "", needLogin = false } = {}) {
-    // Chặn Admin/Employee truy cập trực tiếp các URL trong khu vực shop.
-    if (!requireShopArea()) return false;
     if (needLogin && !requireCustomer()) return false;
 
     let categories = [];
