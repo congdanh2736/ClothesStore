@@ -1,6 +1,6 @@
 # ClothesStore – Hệ thống thương mại điện tử thời trang
 
-> Đồ án môn **Công nghệ .NET** – Nhóm **NoBugNoLife**
+> Đồ án môn **Công nghệ .NET**
 
 ClothesStore là website bán quần áo cho một chuỗi cửa hàng thời trang, mô phỏng theo mô hình kinh doanh thực tế. Hệ thống gồm:
 
