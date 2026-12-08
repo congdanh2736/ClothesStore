@@ -32,20 +32,38 @@ if (await initAccount("reviews")) {
 
     async function render() {
         const images = await productImages([]);
-        $("reviewTabs").innerHTML = `<button class="tab ${tab === "pending" ? "active" : ""}" data-tab="pending">Chờ đánh giá <span class="n">${pending.length}</span></button>
-            <button class="tab ${tab === "mine" ? "active" : ""}" data-tab="mine">Đã đánh giá <span class="n">${mine.length}</span></button>`;
+        $("reviewTabs").innerHTML = `
+        <button class="tab ${tab === "pending" ? "active" : ""}" data-tab="pending">
+            Chờ đánh giá 
+            <span class="n">${pending.length}</span>
+        </button>
+        <button class="tab ${tab === "mine" ? "active" : ""}" data-tab="mine">
+            Đã đánh giá 
+            <span class="n">${mine.length}</span>
+        </button>`;
         if (tab === "pending") {
             $("reviewList").innerHTML = pending.length ? pending.map(p => `
-                <div class="panel panel-pad line-item">${thumb(images.get(p.productId))}
-                    <div class="grow"><a class="fw-bold" href="/shop/product.html?id=${p.productId}">${escapeHtml(p.name)}</a>
-                        <div class="text-sm text-muted">Từ đơn <a class="text-primary" href="/shop/account/order-detail.html?id=${p.orderId}">#${p.orderId}</a> · ${formatDate(p.date)}</div></div>
-                    <button class="btn btn-sm btn-primary" data-write="${p.productId}">${ICONS.star} Viết đánh giá</button></div>`).join("")
+                <div class="panel panel-pad line-item">
+                    ${thumb(images.get(p.productId))}
+                    <div class="grow"><a class="fw-bold" href="/shop/product.html?id=${p.productId}">
+                        ${escapeHtml(p.name)}</a>
+                        <div class="text-sm text-muted">
+                            Từ đơn 
+                            <a class="text-primary" href="/shop/account/order-detail.html?id=${p.orderId}">#${p.orderId}</a> · ${formatDate(p.date)}
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-primary" data-write="${p.productId}">
+                        ${ICONS.star} Viết đánh giá</button>
+                    </div>`).join("")
                 : `<div class="panel empty">${ICONS.star}<h3>Không còn sản phẩm chờ đánh giá</h3><p>Sản phẩm trong đơn hoàn tất sẽ xuất hiện ở đây.</p></div>`;
         } else {
             $("reviewList").innerHTML = mine.length ? mine.map(r => `
                 <article class="panel panel-pad stack" style="gap:10px">
-                    <div class="line-item">${thumb(images.get(r.productId))}<div class="grow"><a class="fw-bold" href="/shop/product.html?id=${r.productId}">${escapeHtml(r.productName)}</a>
-                        ${r.isHidden ? '<div class="text-sm text-muted">Đánh giá này đang bị ẩn với người dùng khác.</div>' : ''}
+                    <div class="line-item">${thumb(images.get(r.productId))}
+                        <div class="grow">
+                            <a class="fw-bold" href="/shop/product.html?id=${r.productId}">${escapeHtml(r.productName)}</a>
+                        ${r.isHidden ? 
+                            '<div class="text-sm text-muted">Đánh giá này đang bị ẩn với người dùng khác.</div>' : ''}
                         <div class="row wrap mt-1">${stars(r.rating)}<span class="text-xs text-muted">${formatDateTime(r.createdAt)}</span></div></div>
                         <div class="row"><button class="btn btn-sm btn-outline" data-edit="${r.id}">${ICONS.edit} Sửa</button>
                             <button class="btn btn-sm btn-ghost" data-del="${r.id}">${ICONS.trash}</button></div></div>
