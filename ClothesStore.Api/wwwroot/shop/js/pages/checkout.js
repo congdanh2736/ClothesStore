@@ -13,7 +13,7 @@ import { escapeHtml, formatNumber, estimatePoints } from "../../../assets/js/cor
 
 const PROMO_KEY = "aura-promo";
 const METHODS = [
-    { value: "COD", title: "Thanh toán khi nhận hàng (COD)", desc: "Trả tiền mặt cho shipper khi nhận hàng." },
+    { value: "COD", title: "Thanh toán khi nhận hàng (COD)", desc: "Trả tiền mặt khi nhận hàng." },
     { value: "VNPay", title: "VNPay", desc: "Quét mã QR bằng ứng dụng ngân hàng." },
     { value: "Momo", title: "Ví MoMo", desc: "Thanh toán qua ví điện tử MoMo." },
     { value: "BankTransfer", title: "Chuyển khoản ngân hàng", desc: "Chuyển khoản theo thông tin trên đơn." }
