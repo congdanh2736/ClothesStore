@@ -478,16 +478,3 @@ erDiagram
 ```
 
 ---
-
-## Thành viên nhóm
-
-**Nhóm NoBugNoLife**
-
-| Thành viên | Phụ trách |
-|---|---|
-| Trương Công Danh | Phân hệ Thành viên |
-| Nguyễn Văn Đạt | Phân hệ Khách hàng |
-| Phạm Hữu Phú Khánh | Phân hệ Chi nhánh tồn kho |
-| Võ Thành Tài | Phân hệ Sản phẩm |
-| Lương Triệu Phát | Phân hệ Đơn hàng |
-| Đỗ Hữu Đăng Khoa | Phân hệ Mua sắm |
