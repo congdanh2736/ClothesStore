@@ -98,6 +98,7 @@ namespace ClothesStore.Api.Common
 
             if (HasSampleData(context))
             {
+                EnsureMinimumThreeStoresPerVariant(context);
                 log("[Dữ liệu mẫu] Database đã có dữ liệu mẫu nên không thêm lại.");
                 return;
             }
@@ -414,6 +415,63 @@ namespace ClothesStore.Api.Common
                                       && (u.NormalizedEmail.StartsWith("KHACHHANG") || u.NormalizedEmail.StartsWith("NHANVIEN"))
                                       && u.NormalizedEmail.EndsWith(SampleEmailDomain))
                || context.Stores.Any(s => s.Name == CentralStoreName);
+
+        /// <summary>
+        /// Đảm bảo mỗi biến thể có hàng tại ít nhất 3 cửa hàng trong database mẫu hiện có.
+        /// Ưu tiên giữ các tồn kho dương, dùng lại dòng tồn kho bằng 0 khi có, rồi thêm cửa hàng còn thiếu.
+        /// </summary>
+        private static void EnsureMinimumThreeStoresPerVariant(ApplicationDbContext context)
+        {
+            const string sql = """
+                SET NOCOUNT ON;
+                SET XACT_ABORT ON;
+                BEGIN TRANSACTION;
+                DROP TABLE IF EXISTS #StockTargets;
+
+                WITH PositiveCounts AS (
+                    SELECT v.VariantId,
+                           COUNT(DISTINCT CASE WHEN ss.Quantity > 0 THEN ss.StoreId END) AS PositiveStoreCount
+                    FROM dbo.ProductVariants AS v
+                    LEFT JOIN dbo.StoreStocks AS ss ON ss.VariantId = v.VariantId
+                    GROUP BY v.VariantId
+                ), CandidateStores AS (
+                    SELECT pc.VariantId, pc.PositiveStoreCount, st.Id AS StoreId,
+                           existing.Id AS ExistingStockId,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY pc.VariantId
+                               ORDER BY
+                                   CASE WHEN pc.PositiveStoreCount = 0 AND st.Id = 1 THEN 0 ELSE 1 END,
+                                   CASE WHEN existing.Id IS NOT NULL THEN 0 ELSE 1 END,
+                                   ((st.Id - 2 - (pc.VariantId % 99) + 99) % 99)
+                           ) AS CandidateRank
+                    FROM PositiveCounts AS pc
+                    CROSS JOIN dbo.Stores AS st
+                    LEFT JOIN dbo.StoreStocks AS existing
+                      ON existing.StoreId = st.Id AND existing.VariantId = pc.VariantId
+                    WHERE pc.PositiveStoreCount < 3
+                      AND (st.Id > 1 OR pc.PositiveStoreCount = 0)
+                      AND COALESCE(existing.Quantity, 0) <= 0
+                )
+                SELECT VariantId, StoreId, ExistingStockId
+                INTO #StockTargets
+                FROM CandidateStores
+                WHERE CandidateRank <= 3 - PositiveStoreCount;
+
+                UPDATE ss
+                SET Quantity = 10
+                FROM dbo.StoreStocks AS ss
+                JOIN #StockTargets AS target ON target.ExistingStockId = ss.Id;
+
+                INSERT INTO dbo.StoreStocks (StoreId, VariantId, Quantity)
+                SELECT StoreId, VariantId, 10
+                FROM #StockTargets
+                WHERE ExistingStockId IS NULL;
+
+                COMMIT TRANSACTION;
+                """;
+
+            context.Database.ExecuteSqlRaw(sql);
+        }
 
         /// <summary>
         /// Số ngày cần dời ngày giờ trong file cho khớp với hôm nay.
