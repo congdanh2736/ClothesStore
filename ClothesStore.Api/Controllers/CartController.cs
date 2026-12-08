@@ -10,7 +10,6 @@ namespace ClothesStore.Api.Controllers
 {
     [ApiController]
     [Route("api/carts")]
-    // [THÊM] Phân quyền: bắt buộc đăng nhập (trước đây không cần token)
     [Authorize(Roles = RoleGroups.Customer + "," + RoleGroups.Staff)]
     public class CartController : ControllerBase
     {
