@@ -18,6 +18,15 @@ const searchInput = document.getElementById("searchInput");
 const typeFilter = document.getElementById("typeFilter");
 const btnAdd = document.getElementById("btnAdd");
 
+// Chuẩn hóa giá trị phân loại về chuẩn API/Shop ("Collection" / "Technology")
+const TYPE_ALIASES = {
+    Technology: "Technology",
+    "Công nghệ": "Technology",
+    Collection: "Collection",
+    "Bộ sưu tập": "Collection"
+};
+const normalizeCollectionType = type => TYPE_ALIASES[type] ?? type;
+
 /* ---------------------------------------------------------------------------
  * 1. Cấu hình bảng dữ liệu Bộ sưu tập & Công nghệ
  * ------------------------------------------------------------------------- */
@@ -25,7 +34,7 @@ const table = createDataTable({
     container: tableContainer,
     paginationContainer: paginationContainer,
     searchFields: ["name", "type", "id"],
-    sortBy: (a, b) => b.id - a.id,
+    sortBy: (a, b) => a.id - b.id,
     emptyText: "Chưa có bộ sưu tập hay công nghệ nào.",
     columns: [
         { key: "id", title: "Mã", width: "70px" },
@@ -38,12 +47,9 @@ const table = createDataTable({
             key: "type",
             title: "Phân loại",
             width: "160px",
-            render: row => {
-                const isTech = row.type === "Technology" || row.type === "Công nghệ";
-                return isTech
-                    ? `<span class="badge badge-info">Công nghệ</span>`
-                    : `<span class="badge badge-primary">Bộ sưu tập</span>`;
-            }
+            render: row => normalizeCollectionType(row.type) === "Technology"
+                ? `<span class="badge badge-info">Công nghệ</span>`
+                : `<span class="badge badge-primary">Bộ sưu tập</span>`
         }
     ],
     actions: [
@@ -73,7 +79,7 @@ function openForm(row = null) {
 
     formModal({
         title: isEdit ? `Sửa mục #${row.id}` : "Thêm bộ sưu tập / công nghệ",
-        values: row ?? { type: "Bộ sưu tập" },
+        values: row ? { ...row, type: normalizeCollectionType(row.type) } : { type: "Collection" },
         fields: [
             {
                 name: "name",
@@ -87,8 +93,8 @@ function openForm(row = null) {
                 type: "select",
                 required: true,
                 options: [
-                    { value: "Bộ sưu tập", label: "Bộ sưu tập (Collection)" },
-                    { value: "Công nghệ", label: "Công nghệ chất liệu (Technology)" }
+                    { value: "Collection", label: "Bộ sưu tập (Collection)" },
+                    { value: "Technology", label: "Công nghệ chất liệu (Technology)" }
                 ]
             }
         ],
@@ -145,7 +151,7 @@ if (await initAdminLayout({ title: "Bộ sưu tập & Công nghệ" })) {
     typeFilter?.addEventListener("change", () => {
         const val = typeFilter.value;
         if (val) {
-            table.setFilter(row => row.type === val);
+            table.setFilter(row => normalizeCollectionType(row.type) === val);
         } else {
             table.setFilter(null);
         }

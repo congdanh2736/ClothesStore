@@ -10,6 +10,7 @@ import { categoryApi } from "../../../assets/js/api/catalogApi.js";
 // Thêm 2 dòng này cùng với các import khác ở đầu file
 import { formModal, confirmDialog} from "../../../assets/js/components/modal.js";
 import { toast } from "../../../assets/js/components/toast.js";
+import { getDescendantCategoryIds } from "./category-tree.js";
 
 
 
@@ -50,8 +51,17 @@ async function loadData({ keepPage = false } = {}){
     try {
         //lấy dữ liệu từ Api
         const data = await categoryApi.getAll();
+        const list = Array.isArray(data) ? data : [];
+        const byId = new Map(list.map(c => [c.id, c]));
+        // Cộng dồn tổng sản phẩm của chính danh mục và toàn bộ danh mục con/cháu
+        const rows = list.map(c => {
+            const ids = getDescendantCategoryIds(list, c.id);
+            let totalProducts = 0;
+            ids.forEach(id => { totalProducts += byId.get(id)?.productCount ?? 0; });
+            return { ...c, productCount: totalProducts };
+        });
         // hiện vào trong bảng
-        table.setRows(data, { keepPage });
+        table.setRows(rows, { keepPage });
     } catch (error) {
         // nếu lỗi thì hiện hiện thông báo đồng thời ghi rỏ lỗi gì
         table.setError("Lỗi khi tải dữ liệu: " + error.message);
