@@ -184,6 +184,9 @@ export const shopApi = {
             } else {
                 result = await post("/Auth/login", data);
             }
+            // [THÊM] Trang shop chỉ dành cho khách hàng: Admin/Nhân viên đăng nhập ở đây -> báo lỗi chung, không lưu token
+            if (!(result.roles ?? []).includes("Customer"))
+                fail("Email hoặc mật khẩu không đúng.");
             saveLogin(result);
             return result;
         },
